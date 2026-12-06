@@ -1,9 +1,161 @@
-@import 'tailwindcss';
+/* Bootstrap 4 */
+@import "bootstrap/dist/css/bootstrap.min.css";
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
+/* AdminLTE 3 */
+@import "admin-lte/dist/css/adminlte.min.css";
 
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+/* Font Awesome */
+@import "@fortawesome/fontawesome-free/css/all.min.css";
+
+/* Warna dasar MONEA */
+:root {
+    --monea-primary: #2878d0;
+    --monea-dark: #142d4e;
+    --monea-background: #f4f7fb;
+    --monea-text: #263445;
+}
+
+body {
+    background: var(--monea-background);
+    color: var(--monea-text);
+    font-family: "Source Sans Pro", sans-serif;
+}
+
+/* Sidebar */
+.main-sidebar {
+    background: var(--monea-dark) !important;
+}
+
+.brand-link {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.brand-text {
+    font-weight: 700 !important;
+    letter-spacing: 1px;
+}
+
+.sidebar .nav-link {
+    border-radius: 8px;
+    margin: 3px 10px;
+    transition: 0.2s;
+}
+
+.sidebar .nav-link.active {
+    background: var(--monea-primary) !important;
+    color: white !important;
+}
+
+.sidebar .nav-link:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+}
+
+/* Navbar */
+.main-header {
+    border-bottom: 1px solid #e8edf4;
+    background: white;
+}
+
+/* Konten */
+.content-wrapper {
+    background: var(--monea-background);
+}
+
+.content-header h1 {
+    font-weight: 700;
+    color: var(--monea-dark);
+}
+
+/* Card */
+.card {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 3px 15px rgba(20, 45, 78, 0.05);
+    margin-bottom: 20px;
+}
+
+.card-header {
+    background: white;
+    border-bottom: 1px solid #edf0f5;
+    border-radius: 12px 12px 0 0 !important;
+    padding: 16px 20px;
+}
+
+.card-title {
+    font-weight: 600;
+    color: var(--monea-dark);
+}
+
+.card-body {
+    padding: 20px;
+}
+
+/* Tombol */
+.btn-primary {
+    background: var(--monea-primary);
+    border-color: var(--monea-primary);
+}
+
+.btn-primary:hover {
+    background: #1e65b3;
+    border-color: #1e65b3;
+}
+
+/* Form */
+.form-control {
+    border-radius: 7px;
+    border: 1px solid #dce3ec;
+    min-height: 38px;
+}
+
+.form-control:focus {
+    border-color: var(--monea-primary);
+    box-shadow: 0 0 0 2px rgba(40, 120, 208, 0.12);
+}
+
+/* Tabel */
+.table thead th {
+    background: #f5f8fc;
+    color: #526276;
+    font-weight: 600;
+    border-top: none;
+    border-bottom: 1px solid #e8edf4;
+    white-space: nowrap;
+}
+
+.table td {
+    vertical-align: middle;
+}
+
+/* Ringkasan Dashboard */
+.small-box {
+    border-radius: 12px;
+    box-shadow: 0 3px 15px rgba(20, 45, 78, 0.07);
+    overflow: hidden;
+}
+
+.small-box h4 {
+    font-size: 20px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.small-box .icon {
+    font-size: 65px;
+}
+
+/* Responsif */
+@media (max-width: 576px) {
+    .content-header h1 {
+        font-size: 21px;
+    }
+
+    .card-body {
+        padding: 14px;
+    }
+
+    .small-box h4 {
+        font-size: 16px;
+    }
 }

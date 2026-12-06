@@ -1,270 +1,595 @@
+
 @extends('layouts.app')
 
 @section('title', 'Dashboard')
+@section('page-title', 'Dashboard')
 
 @section('content')
-    <div class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <h1 class="text-2xl font-semibold tracking-tight">Dashboard</h1>
-            <p class="mt-1 text-sm text-slate-500">Ringkasan keuangan kamu bulan ini.</p>
-        </div>
-        <span class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-500">
-            1 Des – 6 Des 2026
-        </span>
-    </div>
 
-    {{-- Ringkasan --}}
-    <div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div class="flex items-center justify-between">
-                <p class="text-sm font-medium text-slate-500">Total Saldo</p>
-                <span class="flex size-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <rect x="3" y="6" width="18" height="13" rx="2.5" />
-                        <path d="M16 12.5h.01M3 9.5h18" />
-                    </svg>
-                </span>
-            </div>
-            <p class="mt-4 text-2xl font-semibold tracking-tight">Rp 12.450.000</p>
-            <p class="mt-1 text-xs font-medium text-emerald-600">+8,2% dari bulan lalu</p>
-        </div>
+<style>
+    .dashboard-welcome {
+        padding: 25px;
+        border-radius: 16px;
+        color: white;
+        background: linear-gradient(120deg, #17478d, #2878d0);
+        box-shadow: 0 8px 25px rgba(37, 99, 235, .12);
+    }
 
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div class="flex items-center justify-between">
-                <p class="text-sm font-medium text-slate-500">Pemasukan</p>
-                <span class="flex size-9 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
-                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 19V5M6 11l6-6 6 6" />
-                    </svg>
-                </span>
-            </div>
-            <p class="mt-4 text-2xl font-semibold tracking-tight">Rp 8.200.000</p>
-            <p class="mt-1 text-xs text-slate-500">1 transaksi bulan ini</p>
-        </div>
+    .dashboard-welcome h3 {
+        font-weight: 700;
+    }
 
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div class="flex items-center justify-between">
-                <p class="text-sm font-medium text-slate-500">Pengeluaran</p>
-                <span class="flex size-9 items-center justify-center rounded-lg bg-rose-50 text-rose-600">
-                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 5v14M6 13l6 6 6-6" />
-                    </svg>
-                </span>
-            </div>
-            <p class="mt-4 text-2xl font-semibold tracking-tight">Rp 3.750.000</p>
-            <p class="mt-1 text-xs text-slate-500">4 transaksi bulan ini</p>
-        </div>
+    .dashboard-welcome p {
+        color: rgba(255,255,255,.85);
+        margin-bottom: 0;
+    }
 
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div class="flex items-center justify-between">
-                <p class="text-sm font-medium text-slate-500">Sisa Budget</p>
-                <span class="flex size-9 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
-                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 3v18M7 8h7.5a2.5 2.5 0 0 1 0 5H8.5a2.5 2.5 0 0 0 0 5H17" />
-                    </svg>
-                </span>
-            </div>
-            <p class="mt-4 text-2xl font-semibold tracking-tight">Rp 1.250.000</p>
-            <p class="mt-1 text-xs text-slate-500">dari total budget Rp 3.900.000</p>
-        </div>
-    </div>
+    .dashboard-stat,
+    .dashboard-panel {
+        height: 100%;
+        padding: 20px;
+        border: 1px solid #edf0f5;
+        border-radius: 15px;
+        background: white;
+        box-shadow: 0 5px 20px rgba(31,50,81,.05);
+        margin-bottom: 20px;
+    }
 
-    <div class="mt-6 grid gap-6 lg:grid-cols-3">
-        {{-- Transaksi terbaru --}}
-        <div class="rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
-            <div class="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4">
-                <h2 class="font-semibold">Transaksi Terbaru</h2>
-                <a href="#" class="text-sm font-medium text-emerald-600 hover:text-emerald-700">Lihat semua</a>
-            </div>
+    .stat-label {
+        color: #718096;
+        font-size: 14px;
+    }
 
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead class="text-xs uppercase tracking-wider text-slate-400">
-                        <tr>
-                            <th class="px-5 py-3 font-medium">Transaksi</th>
-                            <th class="px-5 py-3 font-medium">Tanggal</th>
-                            <th class="px-5 py-3 text-right font-medium">Jumlah</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        <tr>
-                            <td class="px-5 py-4">
-                                <div class="flex items-center gap-3">
-                                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-600">
-                                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M12 19V5M6 11l6-6 6 6" />
-                                        </svg>
-                                    </span>
-                                    <div>
-                                        <p class="font-medium">Gaji Bulanan</p>
-                                        <p class="text-xs text-slate-500">Pemasukan</p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="whitespace-nowrap px-5 py-4 text-slate-500">01 Des 2026</td>
-                            <td class="whitespace-nowrap px-5 py-4 text-right font-semibold text-emerald-600">+Rp 8.200.000</td>
-                        </tr>
-                        <tr>
-                            <td class="px-5 py-4">
-                                <div class="flex items-center gap-3">
-                                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600">
-                                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M12 5v14M6 13l6 6 6-6" />
-                                        </svg>
-                                    </span>
-                                    <div>
-                                        <p class="font-medium">Belanja Mingguan</p>
-                                        <p class="text-xs text-slate-500">Makanan</p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="whitespace-nowrap px-5 py-4 text-slate-500">03 Des 2026</td>
-                            <td class="whitespace-nowrap px-5 py-4 text-right font-semibold">-Rp 450.000</td>
-                        </tr>
-                        <tr>
-                            <td class="px-5 py-4">
-                                <div class="flex items-center gap-3">
-                                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-violet-50 text-violet-600">
-                                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M12 5v14M6 13l6 6 6-6" />
-                                        </svg>
-                                    </span>
-                                    <div>
-                                        <p class="font-medium">Tagihan Internet</p>
-                                        <p class="text-xs text-slate-500">Utilitas</p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="whitespace-nowrap px-5 py-4 text-slate-500">04 Des 2026</td>
-                            <td class="whitespace-nowrap px-5 py-4 text-right font-semibold">-Rp 350.000</td>
-                        </tr>
-                        <tr>
-                            <td class="px-5 py-4">
-                                <div class="flex items-center gap-3">
-                                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-600">
-                                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M12 5v14M6 13l6 6 6-6" />
-                                        </svg>
-                                    </span>
-                                    <div>
-                                        <p class="font-medium">Kopi &amp; Snack</p>
-                                        <p class="text-xs text-slate-500">Hiburan</p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="whitespace-nowrap px-5 py-4 text-slate-500">05 Des 2026</td>
-                            <td class="whitespace-nowrap px-5 py-4 text-right font-semibold">-Rp 85.000</td>
-                        </tr>
-                        <tr>
-                            <td class="px-5 py-4">
-                                <div class="flex items-center gap-3">
-                                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600">
-                                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M12 5v14M6 13l6 6 6-6" />
-                                        </svg>
-                                    </span>
-                                    <div>
-                                        <p class="font-medium">Transfer ke Tabungan</p>
-                                        <p class="text-xs text-slate-500">Tabungan</p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="whitespace-nowrap px-5 py-4 text-slate-500">06 Des 2026</td>
-                            <td class="whitespace-nowrap px-5 py-4 text-right font-semibold">-Rp 1.000.000</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
+    .stat-value {
+        color: #172b4d;
+        font-size: clamp(19px, 2vw, 27px);
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
 
-        {{-- Budget --}}
-        <div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div class="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4">
-                <h2 class="font-semibold">Budget Bulan Ini</h2>
-                <a href="#" class="text-sm font-medium text-emerald-600 hover:text-emerald-700">Atur</a>
+    .stat-icon,
+    .quick-link-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        border-radius: 12px;
+    }
+
+    .stat-icon {
+        width: 48px;
+        height: 48px;
+        font-size: 21px;
+    }
+
+    .icon-blue {
+        background: #e0ecff;
+        color: #2059c8;
+    }
+
+    .icon-green {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .icon-red {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+
+    .icon-purple {
+        background: #f0e7ff;
+        color: #7e22ce;
+    }
+
+    .quick-link {
+        display: flex;
+        align-items: center;
+        padding: 13px;
+        border: 1px solid #e9eef6;
+        border-radius: 11px;
+        color: #263449;
+        text-decoration: none !important;
+        transition: .2s;
+        margin-bottom: 12px;
+    }
+
+    .quick-link:hover {
+        border-color: #93b4f8;
+        background: #f7faff;
+        color: #2059c8;
+        transform: translateY(-2px);
+    }
+
+    .quick-link-icon {
+        width: 42px;
+        height: 42px;
+        margin-right: 12px;
+        background: #e8f0ff;
+        color: #2059c8;
+        font-size: 19px;
+    }
+
+    .dashboard-table thead th {
+        background: #f7f9fc;
+        color: #6b7b91;
+        font-size: 12px;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .dashboard-table td {
+        vertical-align: middle;
+    }
+
+    .empty-state {
+        padding: 25px;
+        color: #778399;
+        text-align: center;
+    }
+</style>
+
+<div class="container-fluid">
+
+    {{-- Sambutan --}}
+    <div class="dashboard-welcome mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center">
+
+            <div>
+                <h3 class="mb-2">
+                    Selamat datang, {{ auth()->user()->name }}! 👋
+                </h3>
+
+                <p>
+                    Kelola keuanganmu dengan lebih mudah bersama MONEA.
+                </p>
             </div>
 
-            <div class="flex flex-col gap-5 p-5">
-                <div>
-                    <div class="flex items-baseline justify-between gap-2">
-                        <p class="text-sm font-medium">Makanan</p>
-                        <p class="text-xs text-slate-500">Rp 1.450.000 / Rp 2.000.000</p>
-                    </div>
-                    <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-                        <div class="h-full w-[72%] rounded-full bg-emerald-500"></div>
-                    </div>
-                </div>
-
-                <div>
-                    <div class="flex items-baseline justify-between gap-2">
-                        <p class="text-sm font-medium">Transportasi</p>
-                        <p class="text-xs text-slate-500">Rp 420.000 / Rp 800.000</p>
-                    </div>
-                    <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-                        <div class="h-full w-[52%] rounded-full bg-emerald-500"></div>
-                    </div>
-                </div>
-
-                <div>
-                    <div class="flex items-baseline justify-between gap-2">
-                        <p class="text-sm font-medium">Hiburan</p>
-                        <p class="text-xs text-slate-500">Rp 310.000 / Rp 500.000</p>
-                    </div>
-                    <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-                        <div class="h-full w-[62%] rounded-full bg-amber-500"></div>
-                    </div>
-                </div>
-
-                <div>
-                    <div class="flex items-baseline justify-between gap-2">
-                        <p class="text-sm font-medium">Belanja</p>
-                        <p class="text-xs font-medium text-rose-600">Rp 780.000 / Rp 600.000</p>
-                    </div>
-                    <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-                        <div class="h-full w-full rounded-full bg-rose-500"></div>
-                    </div>
-                    <p class="mt-1.5 text-xs text-rose-600">Melebihi budget Rp 180.000</p>
-                </div>
+            <div class="small mt-3 mt-md-0">
+                {{ now()->translatedFormat('l, d F Y') }}
             </div>
+
         </div>
     </div>
 
-    {{-- Pengeluaran mingguan --}}
-    <div class="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="font-semibold">Pengeluaran 7 Hari Terakhir</h2>
-            <p class="text-sm text-slate-500">Total Rp 1.885.000</p>
+    {{-- Statistik keuangan --}}
+    <div class="row">
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="dashboard-stat">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label mb-2">Total Anggaran</div>
+                        <div class="stat-value">
+                            Rp {{ number_format($totalAnggaran, 0, ',', '.') }}
+                        </div>
+                    </div>
+                    <div class="stat-icon icon-blue">
+                        <i class="fas fa-wallet"></i>
+                    </div>
+                </div>
+                <div class="small text-muted mt-3">Anggaran bulan ini</div>
+            </div>
         </div>
 
-        <div class="mt-6 flex h-40 items-end gap-3">
-            <div class="flex h-full flex-1 flex-col items-center justify-end gap-2">
-                <div class="w-full rounded-t-md bg-slate-200" style="height: 35%" title="Senin · Rp 120.000"></div>
-                <span class="text-xs text-slate-500">Sen</span>
-            </div>
-            <div class="flex h-full flex-1 flex-col items-center justify-end gap-2">
-                <div class="w-full rounded-t-md bg-slate-200" style="height: 55%" title="Selasa · Rp 240.000"></div>
-                <span class="text-xs text-slate-500">Sel</span>
-            </div>
-            <div class="flex h-full flex-1 flex-col items-center justify-end gap-2">
-                <div class="w-full rounded-t-md bg-slate-200" style="height: 30%" title="Rabu · Rp 95.000"></div>
-                <span class="text-xs text-slate-500">Rab</span>
-            </div>
-            <div class="flex h-full flex-1 flex-col items-center justify-end gap-2">
-                <div class="w-full rounded-t-md bg-slate-200" style="height: 70%" title="Kamis · Rp 350.000"></div>
-                <span class="text-xs text-slate-500">Kam</span>
-            </div>
-            <div class="flex h-full flex-1 flex-col items-center justify-end gap-2">
-                <div class="w-full rounded-t-md bg-slate-200" style="height: 45%" title="Jumat · Rp 180.000"></div>
-                <span class="text-xs text-slate-500">Jum</span>
-            </div>
-            <div class="flex h-full flex-1 flex-col items-center justify-end gap-2">
-                <div class="w-full rounded-t-md bg-slate-200" style="height: 85%" title="Sabtu · Rp 450.000"></div>
-                <span class="text-xs text-slate-500">Sab</span>
-            </div>
-            <div class="flex h-full flex-1 flex-col items-center justify-end gap-2">
-                <div class="w-full rounded-t-md bg-emerald-500" style="height: 90%" title="Minggu · Rp 450.000"></div>
-                <span class="text-xs font-medium text-slate-900">Min</span>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="dashboard-stat">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label mb-2">Total Saldo</div>
+                        <div class="stat-value">
+                            Rp {{ number_format($totalSaldo, 0, ',', '.') }}
+                        </div>
+                    </div>
+                    <div class="stat-icon icon-green">
+                        <i class="fas fa-piggy-bank"></i>
+                    </div>
+                </div>
+                <div class="small text-muted mt-3">Saldo seluruh dompet</div>
             </div>
         </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="dashboard-stat">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label mb-2">Pengeluaran</div>
+                        <div class="stat-value">
+                            Rp {{ number_format($totalPengeluaran, 0, ',', '.') }}
+                        </div>
+                    </div>
+                    <div class="stat-icon icon-red">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                </div>
+                <div class="small text-muted mt-3">Pengeluaran bulan ini</div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="dashboard-stat">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label mb-2">Pemasukan</div>
+                        <div class="stat-value">
+                            Rp {{ number_format($totalPemasukan, 0, ',', '.') }}
+                        </div>
+                    </div>
+                    <div class="stat-icon icon-purple">
+                        <i class="fas fa-money-bill-wave"></i>
+                    </div>
+                </div>
+                <div class="small text-muted mt-3">Pemasukan bulan ini</div>
+            </div>
+        </div>
+
     </div>
+
+    {{-- Dompet dan akses cepat --}}
+    <div class="row">
+
+        <div class="col-12 col-lg-7">
+            <section class="dashboard-panel">
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="font-weight-bold mb-1">Ringkasan Dompet</h5>
+                        <p class="text-muted small mb-0">
+                            Kondisi saldo setiap dompet.
+                        </p>
+                    </div>
+
+                    <a href="{{ route('wallets.index') }}"
+                       class="btn btn-outline-primary btn-sm">
+                        Lihat Semua
+                    </a>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover dashboard-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Dompet</th>
+                                <th>Alokasi</th>
+                                <th>Saldo</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @forelse($wallets as $wallet)
+                                <tr>
+                                    <td>
+                                        <i class="{{ $wallet->category->icon ?? 'fas fa-wallet' }} mr-1"
+                                           style="color: {{ $wallet->category->warna ?? '#2878D0' }}">
+                                        </i>
+                                        {{ $wallet->category->nama ?? 'Lainnya' }}
+                                    </td>
+
+                                    <td>
+                                        Rp {{ number_format($wallet->jumlah_alokasi, 0, ',', '.') }}
+                                    </td>
+
+                                    <td class="font-weight-bold text-success">
+                                        Rp {{ number_format($wallet->saldo, 0, ',', '.') }}
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="3" class="empty-state">
+                                        Belum ada dompet bulan ini.
+                                        <br>
+                                        <a href="{{ route('allocations.index') }}">
+                                            Buat alokasi anggaran
+                                        </a>
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+            </section>
+        </div>
+
+        {{-- Akses cepat --}}
+        <div class="col-12 col-lg-5">
+            <section class="dashboard-panel">
+
+                <h5 class="font-weight-bold mb-1">Akses Cepat</h5>
+                <p class="text-muted small mb-3">
+                    Pilih fitur yang ingin kamu gunakan.
+                </p>
+
+                <a href="{{ route('allocations.index') }}" class="quick-link">
+                    <span class="quick-link-icon">
+                        <i class="fas fa-calendar-alt"></i>
+                    </span>
+                    <span>
+                        <strong class="d-block">Alokasi Bulanan</strong>
+                        <small class="text-muted">Atur anggaran bulanan</small>
+                    </span>
+                </a>
+
+                <a href="{{ route('wallets.index') }}" class="quick-link">
+                    <span class="quick-link-icon">
+                        <i class="fas fa-wallet"></i>
+                    </span>
+                    <span>
+                        <strong class="d-block">Dompet Saya</strong>
+                        <small class="text-muted">Pantau saldo dompet</small>
+                    </span>
+                </a>
+
+                <a href="{{ route('transactions.index') }}" class="quick-link">
+                    <span class="quick-link-icon">
+                        <i class="fas fa-exchange-alt"></i>
+                    </span>
+                    <span>
+                        <strong class="d-block">Transaksi</strong>
+                        <small class="text-muted">Catat pemasukan dan pengeluaran</small>
+                    </span>
+                </a>
+
+                <a href="{{ route('savings.index') }}" class="quick-link">
+                    <span class="quick-link-icon">
+                        <i class="fas fa-piggy-bank"></i>
+                    </span>
+                    <span>
+                        <strong class="d-block">Tabungan</strong>
+                        <small class="text-muted">Kelola target tabungan</small>
+                    </span>
+                </a>
+
+                <a href="{{ route('reports.index') }}" class="quick-link mb-0">
+                    <span class="quick-link-icon">
+                        <i class="fas fa-chart-pie"></i>
+                    </span>
+                    <span>
+                        <strong class="d-block">Laporan Keuangan</strong>
+                        <small class="text-muted">Lihat ringkasan keuangan</small>
+                    </span>
+                </a>
+
+            </section>
+        </div>
+
+    </div>
+
+    {{-- Transaksi terbaru --}}
+    <section class="dashboard-panel">
+
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-3">
+
+            <div>
+                <h5 class="font-weight-bold mb-1">Transaksi Terbaru</h5>
+                <p class="text-muted small mb-0">
+                    Enam aktivitas transaksi terakhir bulan ini.
+                </p>
+            </div>
+
+            <a href="{{ route('transactions.index') }}"
+               class="btn btn-outline-primary btn-sm mt-2 mt-sm-0">
+                Lihat Semua
+            </a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover dashboard-table mb-0">
+
+                <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Jenis</th>
+                        <th>Keterangan</th>
+                        <th>Nominal</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @forelse($recentTransactions as $transaction)
+                        <tr>
+                            <td>
+                                {{ \Carbon\Carbon::parse($transaction->tanggal)->format('d/m/Y') }}
+                            </td>
+
+                            <td>
+                                @if($transaction->jenis == 'pemasukan')
+                                    <span class="badge badge-success">Pemasukan</span>
+                                @elseif($transaction->jenis == 'pengeluaran')
+                                    <span class="badge badge-danger">Pengeluaran</span>
+                                @else
+                                    <span class="badge badge-info">Transfer</span>
+                                @endif
+                            </td>
+
+                            <td>
+                                @if($transaction->jenis == 'transfer')
+                                    {{ $transaction->fromAllocation?->category?->nama ?? 'Dompet asal' }}
+                                    <i class="fas fa-arrow-right mx-1"></i>
+                                    {{ $transaction->toAllocation?->category?->nama ?? 'Dompet tujuan' }}
+                                @else
+                                    {{ $transaction->keterangan ?: '-' }}
+                                @endif
+                            </td>
+
+                            <td class="font-weight-bold">
+                                @if($transaction->jenis == 'pemasukan')
+                                    <span class="text-success">+</span>
+                                @elseif($transaction->jenis == 'pengeluaran')
+                                    <span class="text-danger">-</span>
+                                @endif
+
+                                Rp {{ number_format($transaction->nominal, 0, ',', '.') }}
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="empty-state">
+                                Belum ada transaksi bulan ini.
+                                <br>
+                                <a href="{{ route('transactions.index') }}">
+                                    Tambahkan transaksi
+                                </a>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+
+            </table>
+        </div>
+
+    </section>
+
+    {{-- Grafik pengeluaran --}}
+    <div class="row">
+        <div class="col-12 col-lg-6">
+            <section class="dashboard-panel">
+
+                <h5 class="font-weight-bold mb-1">
+                    Pengeluaran per Kategori
+                </h5>
+
+                <p class="text-muted small">
+                    Distribusi pengeluaran bulan ini.
+                </p>
+
+                @if(count($expenseValues) > 0)
+                    <div style="position:relative; height:340px; width:100%;">
+                        <canvas id="dashboardExpenseChart"></canvas>
+                    </div>
+                @else
+                    <div class="empty-state">
+                        Belum ada data pengeluaran untuk ditampilkan.
+                    </div>
+                @endif
+
+            </section>
+        </div>
+    </div>
+
+</div>
+
+{{-- Chart.js --}}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+@if(count($expenseValues) > 0)
+<script>
+    const dashboardLabels = @json($expenseLabels);
+    const dashboardValues = @json($expenseValues);
+
+    const totalExpense = dashboardValues.reduce(
+        (total, value) => total + Number(value), 0
+    );
+
+    const rupiah = (value) => {
+        return 'Rp ' + new Intl.NumberFormat('id-ID').format(value);
+    };
+
+    const centerTextPlugin = {
+        id: 'centerText',
+
+        afterDraw(chart) {
+            const { ctx, chartArea } = chart;
+
+            if (!chartArea) return;
+
+            const centerX = (chartArea.left + chartArea.right) / 2;
+            const centerY = (chartArea.top + chartArea.bottom) / 2;
+
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            ctx.font = '13px Arial';
+            ctx.fillStyle = '#8793a5';
+            ctx.fillText('TOTAL KELUAR', centerX, centerY - 16);
+
+            ctx.font = 'bold 21px Arial';
+            ctx.fillStyle = '#142d4e';
+
+            ctx.fillText(rupiah(totalExpense), centerX, centerY + 15);
+
+            ctx.restore();
+        }
+    };
+
+    const expenseColors = [
+        '#2878D0',
+        '#16A34A',
+        '#F59E0B',
+        '#EF4444',
+        '#8B5CF6',
+        '#EC4899',
+        '#0D9488',
+        '#64748B'
+    ];
+
+    const expenseCanvas = document.getElementById('dashboardExpenseChart');
+
+    new Chart(expenseCanvas, {
+        type: 'doughnut',
+        plugins: [centerTextPlugin],
+
+        data: {
+            labels: dashboardLabels,
+
+            datasets: [{
+                data: dashboardValues,
+
+                backgroundColor: dashboardLabels.map(
+                    (_, index) => expenseColors[index % expenseColors.length]
+                ),
+
+                borderColor: '#ffffff',
+                borderWidth: 4,
+                borderRadius: 8,
+                spacing: 3,
+                hoverOffset: 12
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '72%',
+
+            animation: {
+                animateRotate: true,
+                animateScale: true,
+                duration: 1200,
+                easing: 'easeOutQuart'
+            },
+
+            plugins: {
+                legend: {
+                    position: 'bottom',
+
+                    labels: {
+                        usePointStyle: true,
+                        pointStyle: 'circle',
+                        padding: 20,
+                        color: '#526276',
+                        font: {
+                            size: 12
+                        }
+                    }
+                },
+
+                tooltip: {
+                    backgroundColor: '#142d4e',
+                    padding: 12,
+                    cornerRadius: 8,
+
+                    callbacks: {
+                        label: function(context) {
+                            return context.label + ': ' + rupiah(context.raw);
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+@endif
+
 @endsection

@@ -1,125 +1,231 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Dashboard') · Monea</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>@yield('title', 'MONEA') | Smart Money, Better Future</title>
+
+    <!-- Google Font -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700">
+
+    <!-- CSS dan JavaScript melalui Vite -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    @stack('styles')
 </head>
-<body class="min-h-screen bg-slate-100 font-sans text-slate-900 antialiased">
-    <div class="flex min-h-screen">
-        {{-- Sidebar (desktop) --}}
-        <aside class="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
-            <div class="flex h-16 items-center gap-2.5 border-b border-slate-200 px-6">
-                <span class="flex size-9 items-center justify-center rounded-xl bg-emerald-600 text-white">
-                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M19 7V5a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21H19a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1Z" />
-                        <path d="M16 14h.01" />
-                    </svg>
-                </span>
-                <span class="text-lg font-semibold tracking-tight">Monea</span>
-            </div>
 
-            <nav class="flex flex-1 flex-col gap-1 p-4">
-                <p class="px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Menu</p>
+<body class="hold-transition sidebar-mini layout-fixed">
 
-                <a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('dashboard') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
-                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M3 10.5 12 3l9 7.5" />
-                        <path d="M5 9.5V21h14V9.5" />
-                        <path d="M9.5 21v-6h5v6" />
-                    </svg>
-                    Dashboard
+<div class="wrapper">
+
+    <!-- Navbar -->
+    <nav class="main-header navbar navbar-expand navbar-white navbar-light">
+        <ul class="navbar-nav">
+            <li class="nav-item">
+                <a class="nav-link" data-widget="pushmenu" href="#">
+                    <i class="fas fa-bars"></i>
+                </a>
+            </li>
+
+            <li class="nav-item d-none d-sm-inline-block">
+                <span class="nav-link font-weight-bold">MONEA</span>
+            </li>
+        </ul>
+
+        <ul class="navbar-nav ml-auto">
+            <li class="nav-item dropdown">
+                <a class="nav-link" data-toggle="dropdown" href="#">
+                    <i class="far fa-user-circle mr-1"></i>
+                    {{ auth()->user()->name }}
                 </a>
 
-                <a href="#" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900">
-                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <rect x="3" y="6" width="18" height="13" rx="2.5" />
-                        <path d="M16 12.5h.01M3 9.5h18" />
-                    </svg>
-                    Dompet
-                </a>
+                <div class="dropdown-menu dropdown-menu-right">
+                    <span class="dropdown-item-text">
+                        {{ auth()->user()->email }}
+                    </span>
 
-                <a href="#" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900">
-                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h11" />
-                    </svg>
-                    Kategori
-                </a>
+                    <div class="dropdown-divider"></div>
 
-                <a href="#" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900">
-                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M7 7h10l1.5 13.5a1 1 0 0 1-1 1.1H6.5a1 1 0 0 1-1-1.1L7 7Z" />
-                        <path d="M9 7V5.5a3 3 0 0 1 6 0V7" />
-                    </svg>
-                    Transaksi
-                </a>
-
-                <a href="#" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900">
-                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 3v18M7 8h7.5a2.5 2.5 0 0 1 0 5H8.5a2.5 2.5 0 0 0 0 5H17" />
-                    </svg>
-                    Budget
-                </a>
-
-                <a href="{{ route('laporan.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('laporan.*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
-                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M4 20V10M10 20V4M16 20v-6M22 20H2" />
-                    </svg>
-                    Laporan
-                </a>
-            </nav>
-
-            <div class="flex items-center gap-3 border-t border-slate-200 p-4">
-                <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-200 text-sm font-semibold text-slate-600">M</span>
-                <div class="min-w-0">
-                    <p class="truncate text-sm font-medium">Pengguna</p>
-                    <p class="truncate text-xs text-slate-500">pengguna@monea.test</p>
+                    <form action="{{ route('logout') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="dropdown-item text-danger">
+                            <i class="fas fa-sign-out-alt mr-2"></i>
+                            Logout
+                        </button>
+                    </form>
                 </div>
-            </div>
-        </aside>
+            </li>
+        </ul>
+    </nav>
+    <!-- End Navbar -->
 
-        {{-- Konten --}}
-        <div class="flex min-w-0 flex-1 flex-col">
-            <header class="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
-                <div class="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-                    <div class="flex items-center gap-2.5 lg:hidden">
-                        <span class="flex size-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
-                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M19 7V5a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21H19a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1Z" />
-                                <path d="M16 14h.01" />
-                            </svg>
-                        </span>
-                        <span class="text-lg font-semibold tracking-tight">Monea</span>
-                    </div>
+    <!-- Sidebar -->
+    <aside class="main-sidebar sidebar-dark-primary elevation-4">
 
-                    <p class="hidden text-sm text-slate-500 lg:block">{{ now()->format('d/m/Y') }}</p>
+        <a href="{{ route('dashboard') }}" class="brand-link text-center">
+            <i class="fas fa-wallet text-white ml-2"></i>
+            <span class="brand-text text-white ml-2">MONEA</span>
+        </a>
 
-                    <a href="#" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">
-                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M12 5v14M5 12h14" />
-                        </svg>
-                        Tambah Transaksi
+        <div class="sidebar">
+
+            <div class="user-panel mt-3 pb-3 mb-3 d-flex">
+                <div class="image">
+                    <i class="fas fa-user-circle fa-2x text-white"></i>
+                </div>
+
+                <div class="info">
+                    <a href="#" class="d-block text-white">
+                        {{ auth()->user()->name }}
                     </a>
                 </div>
+            </div>
 
-                {{-- Navigasi (mobile) --}}
-                <nav class="flex gap-1 overflow-x-auto px-4 pb-3 lg:hidden">
-                    <a href="{{ route('dashboard') }}" class="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium {{ request()->routeIs('dashboard') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Dashboard</a>
-                    <a href="#" class="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-600">Dompet</a>
-                    <a href="#" class="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-600">Kategori</a>
-                    <a href="#" class="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-600">Transaksi</a>
-                    <a href="#" class="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-600">Budget</a>
-                    <a href="{{ route('laporan.index') }}" class="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium {{ request()->routeIs('laporan.*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Laporan</a>
-                </nav>
-            </header>
+            <!-- Menu Sidebar -->
+            <nav class="mt-2">
+                <ul class="nav nav-pills nav-sidebar flex-column"
+                    data-widget="treeview" role="menu">
 
-            <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
-                @yield('content')
-            </main>
+                    <li class="nav-item">
+                        <a href="{{ route('dashboard') }}"
+                           class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                            <i class="nav-icon fas fa-tachometer-alt"></i>
+                            <p>Dashboard</p>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a href="{{ route('wallets.index') }}"
+                           class="nav-link {{ request()->routeIs('wallets.*') ? 'active' : '' }}">
+                            <i class="nav-icon fas fa-wallet"></i>
+                            <p>Dompet Saya</p>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a href="{{ route('allocations.index') }}"
+                           class="nav-link {{ request()->routeIs('allocations.*') ? 'active' : '' }}">
+                            <i class="nav-icon fas fa-piggy-bank"></i>
+                            <p>Alokasi Bulanan</p>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a href="{{ route('transactions.index') }}"
+                           class="nav-link {{ request()->routeIs('transactions.*') ? 'active' : '' }}">
+                            <i class="nav-icon fas fa-exchange-alt"></i>
+                            <p>Transaksi</p>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a href="{{ route('savings.index') }}"
+                           class="nav-link {{ request()->routeIs('savings.*') ? 'active' : '' }}">
+                            <i class="nav-icon fas fa-piggy-bank"></i>
+                            <p>Tabungan</p>
+                        </a>
+                    </li>
+
+                    <!-- Menu Laporan -->
+                    <li class="nav-item has-treeview {{ request()->routeIs('reports.*') ? 'menu-open' : '' }}">
+
+                        <a href="#" class="nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}">
+                            <i class="nav-icon fas fa-chart-bar"></i>
+                            <p>
+                                Laporan
+                                <i class="right fas fa-angle-left"></i>
+                            </p>
+                        </a>
+
+                        <ul class="nav nav-treeview">
+
+                            <li class="nav-item">
+                                <a href="{{ route('reports.index') }}"
+                                   class="nav-link {{ request()->routeIs('reports.index') ? 'active' : '' }}">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Ringkasan Keuangan</p>
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a href="{{ route('reports.expenses') }}"
+                                   class="nav-link {{ request()->routeIs('reports.expenses') ? 'active' : '' }}">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Analisis Pengeluaran</p>
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a href="{{ route('reports.transactions') }}"
+                                   class="nav-link {{ request()->routeIs('reports.transactions') ? 'active' : '' }}">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Riwayat Transaksi</p>
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a href="{{ route('reports.detail') }}"
+                                   class="nav-link {{ request()->routeIs('reports.detail') ? 'active' : '' }}">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Laporan Detail</p>
+                                </a>
+                            </li>
+
+                        </ul>
+                    </li>
+
+                    <li class="nav-item">
+                        <a href="{{ route('settings.index') }}"
+                           class="nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}">
+                            <i class="nav-icon fas fa-cog"></i>
+                            <p>Pengaturan</p>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a href="{{ route('categories.index') }}"
+                           class="nav-link {{ request()->routeIs('categories.*') ? 'active' : '' }}">
+                            <i class="nav-icon fas fa-tags"></i>
+                            <p>Kategori Dompet</p>
+                        </a>
+                    </li>
+
+                </ul>
+            </nav>
         </div>
-    </div>
+    </aside>
+    <!-- End Sidebar -->
 
-    @stack('scripts')
+    <!-- Main Content -->
+    <div class="content-wrapper">
+
+        <section class="content-header">
+            <div class="container-fluid">
+                <h1>@yield('page-title', 'Dashboard')</h1>
+            </div>
+        </section>
+
+        <section class="content">
+            <div class="container-fluid">
+                @yield('content')
+            </div>
+        </section>
+
+    </div>
+    <!-- End Main Content -->
+
+    <!-- Footer -->
+    <footer class="main-footer text-center">
+        <strong>MONEA</strong> - Smart Money, Better Future.
+        <br>
+        <small>&copy; {{ date('Y') }} MONEA. All rights reserved.</small>
+    </footer>
+
+</div>
+
+@stack('scripts')
+
 </body>
 </html>

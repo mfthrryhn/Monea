@@ -15,5 +15,12 @@
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
+    },
+    "dependencies": {
+        "@fortawesome/fontawesome-free": "^7.3.1",
+        "admin-lte": "^3.2.0",
+        "bootstrap": "^4.6.2",
+        "jquery": "^3.8.0",
+        "popper.js": "^1.16.1"
     }
 }
