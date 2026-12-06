@@ -13,6 +13,9 @@ return new class extends Migration
     {
         Schema::create('kategori', function (Blueprint $table) {
             $table->id();
+            $table->string('nama');
+            $table->enum('tipe', ['pemasukan', 'pengeluaran'])->default('pengeluaran');
+            $table->string('warna', 7)->default('#10B981');
             $table->timestamps();
         });
     }

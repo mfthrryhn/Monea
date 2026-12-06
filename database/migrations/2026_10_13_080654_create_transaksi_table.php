@@ -13,6 +13,11 @@ return new class extends Migration
     {
         Schema::create('transaksi', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('kategori_id')->constrained('kategori')->cascadeOnDelete();
+            $table->enum('tipe', ['pemasukan', 'pengeluaran']);
+            $table->decimal('jumlah', 15, 2);
+            $table->string('keterangan');
+            $table->date('tanggal')->index();
             $table->timestamps();
         });
     }
