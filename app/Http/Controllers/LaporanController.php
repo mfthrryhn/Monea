@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Budget;
-use App\Models\Kategori;
-use App\Models\Transaksi;
+use App\Models\BudgetAllocation;
+use App\Models\MonthlyBudget;
+use App\Models\Transaction;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -20,7 +20,7 @@ class LaporanController extends Controller
      *
      * @var list<string>
      */
-    private const PALET_WARNA = ['#10B981', '#0EA5E9', '#F59E0B', '#8B5CF6', '#F43F5E'];
+    private const PALET_WARNA = ['#2878D0', '#16A34A', '#F59E0B', '#8B5CF6', '#EF4444', '#0D9488'];
 
     public function index(Request $request): View
     {
@@ -31,6 +31,58 @@ class LaporanController extends Controller
             ->withQueryString();
 
         return view('laporan.index', $data);
+    }
+
+    public function expenses(Request $request): View
+    {
+        $data = $this->siapkanData($request);
+
+        $data['transaksi'] = $this->queryTransaksi($data['periode'])
+            ->where('jenis', 'pengeluaran')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('laporan.expenses', $data);
+    }
+
+    public function transactions(Request $request): View
+    {
+        $data = $this->siapkanData($request);
+
+        $jenis = (string) $request->input('jenis', '');
+        $pencarian = trim((string) $request->input('q', ''));
+
+        $query = $this->queryTransaksi($data['periode']);
+
+        if (in_array($jenis, ['pemasukan', 'pengeluaran', 'transfer'], true)) {
+            $query->where('jenis', $jenis);
+        }
+
+        if ($pencarian !== '') {
+            $query->where(function (Builder $query) use ($pencarian): void {
+                $query->where('keterangan', 'like', '%'.$pencarian.'%')
+                    ->orWhereHas('fromAllocation.category', function (Builder $query) use ($pencarian): void {
+                        $query->where('nama', 'like', '%'.$pencarian.'%');
+                    })
+                    ->orWhereHas('toAllocation.category', function (Builder $query) use ($pencarian): void {
+                        $query->where('nama', 'like', '%'.$pencarian.'%');
+                    });
+            });
+        }
+
+        $data['transaksi'] = $query->paginate(15)->withQueryString();
+        $data['filterJenis'] = $jenis;
+        $data['pencarian'] = $pencarian;
+
+        return view('laporan.transactions', $data);
+    }
+
+    public function detail(Request $request): View
+    {
+        $data = $this->siapkanData($request);
+        $data['transaksi'] = $this->queryTransaksi($data['periode'])->get();
+
+        return view('laporan.detail', $data);
     }
 
     public function export(Request $request): Response
@@ -44,12 +96,13 @@ class LaporanController extends Controller
     }
 
     /**
-     * @return Builder<Transaksi>
+     * @return Builder<Transaction>
      */
     private function queryTransaksi(Carbon $periode): Builder
     {
-        return Transaksi::query()
-            ->with('kategori')
+        return Transaction::query()
+            ->with(['fromAllocation.category', 'toAllocation.category', 'savingsGoal'])
+            ->where('user_id', auth()->id())
             ->whereBetween('tanggal', [
                 $periode->copy()->startOfMonth()->toDateString(),
                 $periode->copy()->endOfMonth()->toDateString(),
@@ -68,52 +121,67 @@ class LaporanController extends Controller
         $akhir = $periode->copy()->endOfMonth();
         $bulan = (int) $periode->month;
         $tahun = (int) $periode->year;
+        $userId = (int) auth()->id();
 
-        $totalPemasukan = (float) Transaksi::query()
-            ->where('tipe', 'pemasukan')
+        $ringkasan = Transaction::query()
+            ->where('user_id', $userId)
             ->whereBetween('tanggal', [$awal->toDateString(), $akhir->toDateString()])
-            ->sum('jumlah');
+            ->selectRaw("
+                COALESCE(SUM(CASE WHEN jenis = 'pemasukan' THEN nominal ELSE 0 END), 0) as pemasukan,
+                COALESCE(SUM(CASE WHEN jenis = 'pengeluaran' THEN nominal ELSE 0 END), 0) as pengeluaran,
+                COALESCE(SUM(CASE WHEN jenis = 'transfer' THEN nominal ELSE 0 END), 0) as transfer,
+                COUNT(*) as jumlah,
+                SUM(CASE WHEN jenis = 'pengeluaran' THEN 1 ELSE 0 END) as jumlah_pengeluaran
+            ")
+            ->first();
 
-        $totalPengeluaran = (float) Transaksi::query()
-            ->where('tipe', 'pengeluaran')
-            ->whereBetween('tanggal', [$awal->toDateString(), $akhir->toDateString()])
-            ->sum('jumlah');
-
-        $jumlahTransaksiPengeluaran = Transaksi::query()
-            ->where('tipe', 'pengeluaran')
-            ->whereBetween('tanggal', [$awal->toDateString(), $akhir->toDateString()])
-            ->count();
+        $totalPemasukan = (float) ($ringkasan->pemasukan ?? 0);
+        $totalPengeluaran = (float) ($ringkasan->pengeluaran ?? 0);
+        $totalTransfer = (float) ($ringkasan->transfer ?? 0);
+        $jumlahTransaksi = (int) ($ringkasan->jumlah ?? 0);
+        $jumlahTransaksiPengeluaran = (int) ($ringkasan->jumlah_pengeluaran ?? 0);
+        $saldoBersih = $totalPemasukan - $totalPengeluaran;
 
         $bulanLalu = $awal->copy()->subMonth();
-        $pemasukanBulanLalu = (float) Transaksi::query()
-            ->where('tipe', 'pemasukan')
+        $pemasukanBulanLalu = (float) Transaction::query()
+            ->where('user_id', $userId)
+            ->where('jenis', 'pemasukan')
             ->whereBetween('tanggal', [
                 $bulanLalu->copy()->startOfMonth()->toDateString(),
                 $bulanLalu->copy()->endOfMonth()->toDateString(),
             ])
-            ->sum('jumlah');
+            ->sum('nominal');
 
-        $saldoBersih = $totalPemasukan - $totalPengeluaran;
+        $anggaran = MonthlyBudget::query()
+            ->with('allocations.category')
+            ->where('user_id', $userId)
+            ->where('bulan', $bulan)
+            ->where('tahun', $tahun)
+            ->first();
 
         return [
             'periode' => $periode,
             'bulan' => $bulan,
             'tahun' => $tahun,
-            'labelPeriode' => $awal->copy()->locale('id')->translatedFormat('j M Y')
-                .' – '.$akhir->copy()->locale('id')->translatedFormat('j M Y'),
+            'labelPeriode' => $awal->copy()->locale('id')->translatedFormat('j F Y')
+                .' – '.$akhir->copy()->locale('id')->translatedFormat('j F Y'),
             'daftarBulan' => $this->daftarBulan(),
             'daftarTahun' => $this->daftarTahun($tahun),
+            'anggaran' => $anggaran,
             'totalPemasukan' => $totalPemasukan,
             'totalPengeluaran' => $totalPengeluaran,
+            'totalTransfer' => $totalTransfer,
             'saldoBersih' => $saldoBersih,
             'rasioTabungan' => $totalPemasukan > 0 ? ($saldoBersih / $totalPemasukan) * 100 : 0.0,
             'persenPemasukan' => $pemasukanBulanLalu > 0
                 ? (($totalPemasukan - $pemasukanBulanLalu) / $pemasukanBulanLalu) * 100
                 : null,
+            'jumlahTransaksi' => $jumlahTransaksi,
             'jumlahTransaksiPengeluaran' => $jumlahTransaksiPengeluaran,
             'chartBulan' => $this->chartEnamBulan($periode),
-            'kategoriPengeluaran' => $this->pengeluaranPerKategori($awal, $akhir, $totalPengeluaran),
-            'realisasiBudget' => $this->realisasiBudget($bulan, $tahun),
+            'kategoriPengeluaran' => $this->kategoriTransaksi('pengeluaran', $awal, $akhir, $totalPengeluaran),
+            'kategoriPemasukan' => $this->kategoriTransaksi('pemasukan', $awal, $akhir, $totalPemasukan),
+            'realisasiBudget' => $this->realisasiBudget($anggaran, $awal, $akhir),
         ];
     }
 
@@ -152,7 +220,7 @@ class LaporanController extends Controller
     private function daftarTahun(int $tahunTerpilih): array
     {
         $tahunSekarang = (int) now()->year;
-        $daftar = range($tahunSekarang - 2, $tahunSekarang + 1);
+        $daftar = range($tahunSekarang - 5, $tahunSekarang + 1);
 
         if (! in_array($tahunTerpilih, $daftar, true)) {
             $daftar[] = $tahunTerpilih;
@@ -170,12 +238,14 @@ class LaporanController extends Controller
     {
         $bulanAwal = $periode->copy()->startOfMonth()->subMonths(5);
 
-        $transaksi = Transaksi::query()
+        $transaksi = Transaction::query()
+            ->where('user_id', auth()->id())
             ->whereBetween('tanggal', [
                 $bulanAwal->toDateString(),
                 $periode->copy()->endOfMonth()->toDateString(),
             ])
-            ->get(['tipe', 'jumlah', 'tanggal']);
+            ->get(['jenis', 'nominal', 'tanggal'])
+            ->groupBy(fn (Transaction $item): string => $item->tanggal->format('Y-m'));
 
         $labels = [];
         $pemasukan = [];
@@ -183,14 +253,11 @@ class LaporanController extends Controller
 
         foreach (range(0, 5) as $offset) {
             $bulan = $bulanAwal->copy()->addMonths($offset);
+            $dataBulan = $transaksi->get($bulan->format('Y-m')) ?? collect();
 
             $labels[] = $bulan->copy()->locale('id')->translatedFormat('M Y');
-            $pemasukan[] = (float) $transaksi
-                ->filter(fn (Transaksi $item): bool => $item->tipe === 'pemasukan' && $item->tanggal->isSameMonth($bulan))
-                ->sum('jumlah');
-            $pengeluaran[] = (float) $transaksi
-                ->filter(fn (Transaksi $item): bool => $item->tipe === 'pengeluaran' && $item->tanggal->isSameMonth($bulan))
-                ->sum('jumlah');
+            $pemasukan[] = (float) $dataBulan->where('jenis', 'pemasukan')->sum('nominal');
+            $pengeluaran[] = (float) $dataBulan->where('jenis', 'pengeluaran')->sum('nominal');
         }
 
         return [
@@ -203,62 +270,65 @@ class LaporanController extends Controller
     /**
      * @return Collection<int, array{nama: string, total: float, persen: float, warna: string}>
      */
-    private function pengeluaranPerKategori(Carbon $awal, Carbon $akhir, float $totalPengeluaran): Collection
+    private function kategoriTransaksi(string $jenis, Carbon $awal, Carbon $akhir, float $total): Collection
     {
-        $baris = Transaksi::query()
-            ->selectRaw('kategori_id, SUM(jumlah) as total')
-            ->where('tipe', 'pengeluaran')
-            ->whereBetween('tanggal', [$awal->toDateString(), $akhir->toDateString()])
-            ->groupBy('kategori_id')
+        $kolom = $jenis === 'pemasukan' ? 'to_allocation_id' : 'from_allocation_id';
+
+        $baris = Transaction::query()
+            ->where('transactions.user_id', auth()->id())
+            ->where('transactions.jenis', $jenis)
+            ->whereBetween('transactions.tanggal', [$awal->toDateString(), $akhir->toDateString()])
+            ->whereNotNull('transactions.'.$kolom)
+            ->join('budget_allocations', 'budget_allocations.id', '=', 'transactions.'.$kolom)
+            ->join('categories', 'categories.id', '=', 'budget_allocations.category_id')
+            ->selectRaw('categories.nama as nama, categories.warna as warna, SUM(transactions.nominal) as total')
+            ->groupBy('categories.id', 'categories.nama', 'categories.warna')
             ->orderByDesc('total')
             ->get();
 
-        $kategori = Kategori::query()
-            ->whereIn('id', $baris->pluck('kategori_id'))
-            ->get()
-            ->keyBy('id');
-
-        return $baris->values()->map(function ($baris, int $index) use ($kategori, $totalPengeluaran): array {
-            $dataKategori = $kategori->get($baris->kategori_id);
-            $total = (float) $baris->total;
+        return $baris->values()->map(function (Transaction $baris, int $index) use ($total): array {
+            $nilai = (float) $baris->total;
 
             return [
-                'nama' => $dataKategori?->nama ?? 'Tanpa kategori',
-                'total' => $total,
-                'persen' => $totalPengeluaran > 0 ? ($total / $totalPengeluaran) * 100 : 0.0,
-                'warna' => $dataKategori?->warna ?: self::PALET_WARNA[$index % count(self::PALET_WARNA)],
+                'nama' => (string) $baris->nama,
+                'total' => $nilai,
+                'persen' => $total > 0 ? ($nilai / $total) * 100 : 0.0,
+                'warna' => $baris->warna ?: self::PALET_WARNA[$index % count(self::PALET_WARNA)],
             ];
         });
     }
 
     /**
-     * @return Collection<int, array{nama: string, terpakai: float, batas: float, persen: float, status: string, lebih: float}>
+     * @return Collection<int, array{nama: string, terpakai: float, batas: float, saldo: float, persen: float, status: string, lebih: float}>
      */
-    private function realisasiBudget(int $bulan, int $tahun): Collection
+    private function realisasiBudget(?MonthlyBudget $anggaran, Carbon $awal, Carbon $akhir): Collection
     {
-        $terpakaiPerKategori = Transaksi::query()
-            ->selectRaw('kategori_id, SUM(jumlah) as total')
-            ->where('tipe', 'pengeluaran')
-            ->whereYear('tanggal', $tahun)
-            ->whereMonth('tanggal', $bulan)
-            ->groupBy('kategori_id')
-            ->get()
-            ->pluck('total', 'kategori_id');
+        if (! $anggaran || $anggaran->allocations->isEmpty()) {
+            return collect();
+        }
 
-        return Budget::query()
-            ->with('kategori')
-            ->where('bulan', $bulan)
-            ->where('tahun', $tahun)
-            ->get()
-            ->map(function (Budget $budget) use ($terpakaiPerKategori): array {
-                $terpakai = (float) ($terpakaiPerKategori[$budget->kategori_id] ?? 0);
-                $batas = (float) $budget->jumlah;
+        $allocationIds = $anggaran->allocations->pluck('id');
+
+        $terpakaiPerAlokasi = Transaction::query()
+            ->where('user_id', auth()->id())
+            ->where('jenis', 'pengeluaran')
+            ->whereBetween('tanggal', [$awal->toDateString(), $akhir->toDateString()])
+            ->whereIn('from_allocation_id', $allocationIds)
+            ->selectRaw('from_allocation_id, SUM(nominal) as total')
+            ->groupBy('from_allocation_id')
+            ->pluck('total', 'from_allocation_id');
+
+        return $anggaran->allocations
+            ->map(function (BudgetAllocation $alokasi) use ($terpakaiPerAlokasi): array {
+                $terpakai = (float) ($terpakaiPerAlokasi[$alokasi->id] ?? 0);
+                $batas = (float) $alokasi->jumlah_alokasi;
                 $persen = $batas > 0 ? ($terpakai / $batas) * 100 : 0.0;
 
                 return [
-                    'nama' => $budget->kategori?->nama ?? 'Tanpa kategori',
+                    'nama' => $alokasi->category?->nama ?? 'Tanpa kategori',
                     'terpakai' => $terpakai,
                     'batas' => $batas,
+                    'saldo' => (float) $alokasi->saldo,
                     'persen' => $persen,
                     'status' => match (true) {
                         $persen > 100 => 'merah',

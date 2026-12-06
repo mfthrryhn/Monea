@@ -1,16 +1,16 @@
 
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AllocationController;
-use App\Http\Controllers\WalletController;
-use App\Http\Controllers\TransactionController;
-use App\Http\Controllers\SavingsGoalController;
-use App\Http\Controllers\ReportController;
-use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\SavingsGoalController;
+use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\WalletController;
+use Illuminate\Support\Facades\Route;
 
 // Halaman utama
 Route::get('/', function () {
@@ -107,17 +107,20 @@ Route::middleware('auth')->group(function () {
         ->name('savings.contribute');
 
     // Laporan
-    Route::get('/laporan', [ReportController::class, 'index'])
+    Route::get('/laporan', [LaporanController::class, 'index'])
         ->name('reports.index');
 
-    Route::get('/laporan/pengeluaran', [ReportController::class, 'expenses'])
+    Route::get('/laporan/pengeluaran', [LaporanController::class, 'expenses'])
         ->name('reports.expenses');
 
-    Route::get('/laporan/transaksi', [ReportController::class, 'transactions'])
+    Route::get('/laporan/transaksi', [LaporanController::class, 'transactions'])
         ->name('reports.transactions');
 
-    Route::get('/laporan/detail', [ReportController::class, 'detail'])
+    Route::get('/laporan/detail', [LaporanController::class, 'detail'])
         ->name('reports.detail');
+
+    Route::get('/laporan/export', [LaporanController::class, 'export'])
+        ->name('reports.export');
 
     // Pengaturan
     Route::get('/pengaturan', [SettingsController::class, 'index'])

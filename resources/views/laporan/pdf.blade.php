@@ -16,13 +16,13 @@
         }
 
         .header {
-            border-bottom: 2px solid #10B981;
+            border-bottom: 2px solid #2878D0;
             padding-bottom: 10px;
             margin-bottom: 16px;
         }
 
         .brand {
-            color: #059669;
+            color: #2059C8;
             font-size: 20px;
             font-weight: bold;
         }
@@ -66,11 +66,11 @@
         }
 
         .hijau {
-            color: #059669;
+            color: #15803D;
         }
 
         .merah {
-            color: #E11D48;
+            color: #DC2626;
         }
 
         h2 {
@@ -81,6 +81,7 @@
         table.data {
             width: 100%;
             border-collapse: collapse;
+            margin-bottom: 8px;
         }
 
         table.data th {
@@ -123,6 +124,12 @@
     </style>
 </head>
 <body>
+    @php
+        $rupiah = fn (float|int $nilai): string => ((float) $nilai < 0 ? '-Rp ' : 'Rp ')
+            .number_format(abs((float) $nilai), 0, ',', '.');
+        $persen = fn (float|int $nilai): string => number_format((float) $nilai, 1, ',', '.').'%';
+    @endphp
+
     <div class="header">
         <div class="brand">Monea</div>
         <div class="judul">Laporan Keuangan</div>
@@ -133,22 +140,72 @@
         <tr>
             <td>
                 <div class="label">Total Pemasukan</div>
-                <div class="nilai hijau">Rp {{ number_format($totalPemasukan, 0, ',', '.') }}</div>
+                <div class="nilai hijau">{{ $rupiah($totalPemasukan) }}</div>
             </td>
             <td>
                 <div class="label">Total Pengeluaran</div>
-                <div class="nilai merah">Rp {{ number_format($totalPengeluaran, 0, ',', '.') }}</div>
+                <div class="nilai merah">{{ $rupiah($totalPengeluaran) }}</div>
             </td>
             <td>
                 <div class="label">Saldo Bersih</div>
-                <div class="nilai">Rp {{ number_format($saldoBersih, 0, ',', '.') }}</div>
+                <div class="nilai">{{ $rupiah($saldoBersih) }}</div>
             </td>
             <td>
                 <div class="label">Rasio Tabungan</div>
-                <div class="nilai">{{ number_format($rasioTabungan, 1, ',', '.') }}%</div>
+                <div class="nilai">{{ $persen($rasioTabungan) }}</div>
             </td>
         </tr>
     </table>
+
+    <h2>Pemasukan per Kategori</h2>
+
+    @if ($kategoriPemasukan->isEmpty())
+        <p class="kosong">Belum ada pemasukan pada periode ini.</p>
+    @else
+        <table class="data">
+            <thead>
+                <tr>
+                    <th>Kategori</th>
+                    <th class="kanan">Total</th>
+                    <th class="kanan">Persentase</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($kategoriPemasukan as $kategori)
+                    <tr>
+                        <td>{{ $kategori['nama'] }}</td>
+                        <td class="kanan hijau">{{ $rupiah($kategori['total']) }}</td>
+                        <td class="kanan">{{ $persen($kategori['persen']) }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+
+    <h2>Pengeluaran per Kategori</h2>
+
+    @if ($kategoriPengeluaran->isEmpty())
+        <p class="kosong">Belum ada pengeluaran pada periode ini.</p>
+    @else
+        <table class="data">
+            <thead>
+                <tr>
+                    <th>Kategori</th>
+                    <th class="kanan">Total</th>
+                    <th class="kanan">Persentase</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($kategoriPengeluaran as $kategori)
+                    <tr>
+                        <td>{{ $kategori['nama'] }}</td>
+                        <td class="kanan merah">{{ $rupiah($kategori['total']) }}</td>
+                        <td class="kanan">{{ $persen($kategori['persen']) }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
 
     <h2>Realisasi Budget</h2>
 
@@ -162,6 +219,7 @@
                     <th class="kanan">Terpakai</th>
                     <th class="kanan">Budget</th>
                     <th class="kanan">Terpakai (%)</th>
+                    <th class="kanan">Sisa Saldo</th>
                     <th>Status</th>
                 </tr>
             </thead>
@@ -169,12 +227,13 @@
                 @foreach ($realisasiBudget as $budget)
                     <tr>
                         <td>{{ $budget['nama'] }}</td>
-                        <td class="kanan">Rp {{ number_format($budget['terpakai'], 0, ',', '.') }}</td>
-                        <td class="kanan">Rp {{ number_format($budget['batas'], 0, ',', '.') }}</td>
-                        <td class="kanan">{{ number_format($budget['persen'], 1, ',', '.') }}%</td>
+                        <td class="kanan">{{ $rupiah($budget['terpakai']) }}</td>
+                        <td class="kanan">{{ $rupiah($budget['batas']) }}</td>
+                        <td class="kanan">{{ $persen($budget['persen']) }}</td>
+                        <td class="kanan">{{ $rupiah($budget['saldo']) }}</td>
                         <td>
                             @if ($budget['status'] === 'merah')
-                                <span class="merah">Melebihi Rp {{ number_format($budget['lebih'], 0, ',', '.') }}</span>
+                                <span class="merah">Melebihi {{ $rupiah($budget['lebih']) }}</span>
                             @elseif ($budget['status'] === 'oranye')
                                 Mendekati batas
                             @else
@@ -195,21 +254,32 @@
         <table class="data">
             <thead>
                 <tr>
-                    <th>Transaksi</th>
                     <th>Tanggal</th>
-                    <th class="kanan">Jumlah</th>
+                    <th>Jenis</th>
+                    <th>Dompet / Kategori</th>
+                    <th>Keterangan</th>
+                    <th class="kanan">Nominal</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($transaksi as $item)
                     <tr>
-                        <td>
-                            {{ $item->keterangan }}
-                            <div class="kategori">{{ $item->kategori?->nama ?? 'Tanpa kategori' }}</div>
-                        </td>
                         <td>{{ $item->tanggal->locale('id')->translatedFormat('d M Y') }}</td>
-                        <td class="kanan {{ $item->tipe === 'pemasukan' ? 'hijau' : '' }}">
-                            {{ $item->tipe === 'pemasukan' ? '+' : '-' }}Rp {{ number_format((float) $item->jumlah, 0, ',', '.') }}
+                        <td>{{ ucfirst($item->jenis) }}</td>
+                        <td>
+                            @if ($item->jenis === 'transfer')
+                                {{ $item->fromAllocation?->category?->nama ?? 'Dompet asal' }}
+                                &rarr;
+                                {{ $item->toAllocation?->category?->nama ?? 'Dompet tujuan' }}
+                            @else
+                                {{ $item->jenis === 'pemasukan'
+                                    ? ($item->toAllocation?->category?->nama ?? 'Tanpa kategori')
+                                    : ($item->fromAllocation?->category?->nama ?? 'Tanpa kategori') }}
+                            @endif
+                        </td>
+                        <td>{{ $item->keterangan ?: '-' }}</td>
+                        <td class="kanan {{ $item->jenis === 'pemasukan' ? 'hijau' : ($item->jenis === 'pengeluaran' ? 'merah' : '') }}">
+                            {{ $item->jenis === 'pemasukan' ? '+' : ($item->jenis === 'pengeluaran' ? '-' : '') }}{{ $rupiah($item->nominal) }}
                         </td>
                     </tr>
                 @endforeach
