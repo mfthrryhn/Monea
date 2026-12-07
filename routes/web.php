@@ -77,6 +77,7 @@ Route::middleware('auth')->group(function () {
     // Transaksi
     Route::get('/transaksi', [TransactionController::class, 'index'])
         ->name('transactions.index');
+        
 
     Route::get('/transaksi/create', [TransactionController::class, 'create'])
         ->name('transactions.create');
