@@ -4,18 +4,30 @@ namespace App\Http\Controllers;
 
 use App\Models\MonthlyBudget;
 use App\Models\Transaction;
+use App\Services\MonthlyBudgetService;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(MonthlyBudgetService $monthlyBudgetService)
     {
         $userId = auth()->id();
+
+        // Menutup anggaran bulan sebelumnya jika masih aktif.
+        // Sisa saldo dompet akan dikembalikan ke Saldo Utama.
+        $monthlyBudgetService->closeExpiredBudgets($userId);
+
+        // Mengambil data pengguna terbaru.
+        $user = auth()->user()->fresh();
+
+        // Saldo Utama pengguna.
+        $saldoUtama = $user->saldo_utama ?? 0;
 
         // Mengambil anggaran bulan ini beserta dompet dan kategorinya.
         $monthlyBudget = MonthlyBudget::with('allocations.category')
             ->where('user_id', $userId)
             ->where('bulan', now()->month)
             ->where('tahun', now()->year)
+            ->where('status', 'aktif')
             ->first();
 
         // Mengambil semua dompet dari anggaran bulan ini.
@@ -23,8 +35,8 @@ class DashboardController extends Controller
             ? $monthlyBudget->allocations
             : collect();
 
-        // Total saldo seluruh dompet.
-        $totalSaldo = $wallets->sum('saldo');
+        // Total saldo seluruh dompet bulan ini.
+        $totalSaldoDompet = $wallets->sum('saldo');
 
         // Mengambil transaksi bulan ini milik pengguna yang sedang login.
         $transactions = Transaction::with([
@@ -40,11 +52,12 @@ class DashboardController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        // Menghitung pemasukan dan pengeluaran.
+        // Menghitung total pemasukan bulan ini.
         $totalPemasukan = $transactions
             ->where('jenis', 'pemasukan')
             ->sum('nominal');
 
+        // Menghitung total pengeluaran bulan ini.
         $totalPengeluaran = $transactions
             ->where('jenis', 'pengeluaran')
             ->sum('nominal');
@@ -66,10 +79,17 @@ class DashboardController extends Controller
         return view('dashboard', [
             'monthlyBudget' => $monthlyBudget,
             'wallets' => $wallets,
+
+            // Data Saldo Utama.
+            'saldoUtama' => $saldoUtama,
+
+            // Total saldo seluruh dompet.
+            'totalSaldoDompet' => $totalSaldoDompet,
+
             'totalAnggaran' => $monthlyBudget?->total_uang ?? 0,
-            'totalSaldo' => $totalSaldo,
             'totalPemasukan' => $totalPemasukan,
             'totalPengeluaran' => $totalPengeluaran,
+
             'recentTransactions' => $recentTransactions,
             'expenseLabels' => $expenseByCategory->keys()->values(),
             'expenseValues' => $expenseByCategory->values(),

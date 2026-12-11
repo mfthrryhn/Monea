@@ -14,13 +14,30 @@
         10 => 'Oktober', 11 => 'November', 12 => 'Desember'
     ];
 
-    $totalAnggaran = $budgets->sum('total_uang');
+    // Saldo Utama pengguna.
+    $saldoUtama = (float) (auth()->user()->saldo_utama ?? 0);
 
-    $totalDialokasikan = $budgets->sum(
-        fn($budget) => $budget->allocations->sum('jumlah_alokasi')
-    );
+    // Mencari anggaran aktif untuk bulan berjalan.
+    $anggaranAktif = $budgets->first(function ($budget) {
+        return $budget->status === 'aktif'
+            && (int) $budget->bulan === (int) now()->month
+            && (int) $budget->tahun === (int) now()->year;
+    });
 
-    $sisaAnggaran = $totalAnggaran - $totalDialokasikan;
+    // Total alokasi dari anggaran aktif bulan berjalan.
+    $totalDialokasikan = $anggaranAktif
+        ? (float) $anggaranAktif->allocations->sum('jumlah_alokasi')
+        : 0;
+
+    // Total saldo yang masih tersimpan di dompet aktif.
+    $totalSaldoDompet = $anggaranAktif
+        ? (float) $anggaranAktif->allocations->sum('saldo')
+        : 0;
+
+    // Sisa dana yang belum dialokasikan dari anggaran aktif.
+    $sisaAnggaran = $anggaranAktif
+        ? max(0, (float) $anggaranAktif->total_uang - $totalDialokasikan)
+        : 0;
 @endphp
 
 <style>
@@ -53,10 +70,17 @@
     .alokasi-stat h3 {
         margin: 0;
         color: #142b4a;
-        font-size: 24px;
+        font-size: 23px;
         font-weight: 700;
         line-height: 1.3;
         overflow-wrap: anywhere;
+    }
+
+    .alokasi-stat-description {
+        display: block;
+        margin-top: 5px;
+        color: #94a3b8;
+        font-size: 11px;
     }
 
     .alokasi-stat-icon {
@@ -83,6 +107,11 @@
     .alokasi-icon-orange {
         color: #b45309;
         background: #fef3c7;
+    }
+
+    .alokasi-icon-purple {
+        color: #9333ea;
+        background: #f3e8ff;
     }
 
     /* Panel utama */
@@ -141,7 +170,7 @@
         padding: 22px;
     }
 
-    /* Tombol tambah */
+    /* Tombol */
     .btn-tambah-alokasi {
         display: inline-flex;
         align-items: center;
@@ -166,6 +195,52 @@
         box-shadow: 0 4px 12px rgba(37, 99, 235, .2);
     }
 
+    .btn-alokasi-disabled {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 15px;
+        color: #64748b;
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none !important;
+        cursor: not-allowed;
+    }
+
+    /* Informasi anggaran aktif */
+    .alokasi-info-aktif {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+        padding: 14px 16px;
+        margin-bottom: 20px;
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 10px;
+    }
+
+    .alokasi-info-aktif i {
+        margin-top: 2px;
+        color: #2563eb;
+    }
+
+    .alokasi-info-aktif strong {
+        display: block;
+        margin-bottom: 3px;
+        color: #1e40af;
+        font-size: 13px;
+    }
+
+    .alokasi-info-aktif p {
+        margin: 0;
+        color: #64748b;
+        font-size: 12px;
+    }
+
     /* Tabel */
     .alokasi-table-wrap {
         overflow-x: auto;
@@ -175,6 +250,7 @@
 
     .alokasi-table {
         width: 100%;
+        min-width: 850px;
         margin: 0;
         background: #fff;
         border-collapse: separate;
@@ -242,6 +318,25 @@
         white-space: nowrap;
     }
 
+    .alokasi-status {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .status-aktif {
+        color: #15803d;
+        background: #dcfce7;
+    }
+
+    .status-selesai {
+        color: #475569;
+        background: #e2e8f0;
+    }
+
     /* Tombol aksi */
     .alokasi-actions {
         display: flex;
@@ -263,7 +358,6 @@
         transition: .2s ease;
     }
 
-    /* Detail */
     .btn-detail-alokasi {
         color: #2563eb;
         background: #dbeafe;
@@ -275,7 +369,6 @@
         background: #2563eb;
     }
 
-    /* Edit */
     .btn-edit-alokasi {
         color: #b45309;
         background: #fef3c7;
@@ -287,7 +380,6 @@
         background: #d97706;
     }
 
-    /* Hapus */
     .btn-hapus-alokasi {
         color: #dc2626;
         background: #fee2e2;
@@ -340,56 +432,136 @@
         }
 
         .alokasi-stat h3 {
-            font-size: 21px;
+            font-size: 20px;
+        }
+
+        .alokasi-panel-header > a {
+            width: 100%;
         }
     }
 </style>
 
 <div class="container-fluid px-0">
 
-    {{-- RINGKASAN ALOKASI --}}
+    {{-- RINGKASAN KEUANGAN --}}
     <div class="row mb-2">
 
-        <div class="col-lg-4 col-md-6 mb-3">
+        {{-- SALDO UTAMA --}}
+        <div class="col-lg-3 col-md-6 mb-3">
             <div class="alokasi-stat">
+
                 <div>
-                    <div class="alokasi-stat-label">Total Anggaran</div>
-                    <h3>Rp {{ number_format($totalAnggaran, 0, ',', '.') }}</h3>
+                    <div class="alokasi-stat-label">Saldo Utama</div>
+
+                    <h3>
+                        Rp {{ number_format($saldoUtama, 0, ',', '.') }}
+                    </h3>
+
+                    <span class="alokasi-stat-description">
+                        Dana tersedia untuk dialokasikan
+                    </span>
                 </div>
 
                 <div class="alokasi-stat-icon alokasi-icon-blue">
                     <i class="fas fa-wallet"></i>
                 </div>
+
             </div>
         </div>
 
-        <div class="col-lg-4 col-md-6 mb-3">
+        {{-- TOTAL DIALOKASIKAN --}}
+        <div class="col-lg-3 col-md-6 mb-3">
             <div class="alokasi-stat">
+
                 <div>
                     <div class="alokasi-stat-label">Total Dialokasikan</div>
-                    <h3>Rp {{ number_format($totalDialokasikan, 0, ',', '.') }}</h3>
+
+                    <h3>
+                        Rp {{ number_format($totalDialokasikan, 0, ',', '.') }}
+                    </h3>
+
+                    <span class="alokasi-stat-description">
+                        Anggaran aktif bulan ini
+                    </span>
                 </div>
 
                 <div class="alokasi-stat-icon alokasi-icon-green">
                     <i class="fas fa-chart-pie"></i>
                 </div>
+
             </div>
         </div>
 
-        <div class="col-lg-4 col-md-6 mb-3">
+        {{-- SISA SALDO DOMPET --}}
+        <div class="col-lg-3 col-md-6 mb-3">
             <div class="alokasi-stat">
+
                 <div>
-                    <div class="alokasi-stat-label">Sisa Belum Dialokasikan</div>
-                    <h3>Rp {{ number_format($sisaAnggaran, 0, ',', '.') }}</h3>
+                    <div class="alokasi-stat-label">Sisa Saldo Dompet</div>
+
+                    <h3>
+                        Rp {{ number_format($totalSaldoDompet, 0, ',', '.') }}
+                    </h3>
+
+                    <span class="alokasi-stat-description">
+                        Belum digunakan
+                    </span>
+                </div>
+
+                <div class="alokasi-stat-icon alokasi-icon-purple">
+                    <i class="fas fa-piggy-bank"></i>
+                </div>
+
+            </div>
+        </div>
+
+        {{-- SISA BELUM DIALOKASIKAN --}}
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="alokasi-stat">
+
+                <div>
+                    <div class="alokasi-stat-label">Belum Dialokasikan</div>
+
+                    <h3>
+                        Rp {{ number_format($sisaAnggaran, 0, ',', '.') }}
+                    </h3>
+
+                    <span class="alokasi-stat-description">
+                        Sisa dana anggaran aktif
+                    </span>
                 </div>
 
                 <div class="alokasi-stat-icon alokasi-icon-orange">
                     <i class="fas fa-coins"></i>
                 </div>
+
             </div>
         </div>
 
     </div>
+
+    {{-- INFORMASI ANGGARAN BULAN BERJALAN --}}
+    @if($anggaranAktif)
+
+        <div class="alokasi-info-aktif">
+
+            <i class="fas fa-info-circle"></i>
+
+            <div>
+                <strong>
+                    Anggaran {{ $namaBulan[$anggaranAktif->bulan] ?? '-' }}
+                    {{ $anggaranAktif->tahun }} sudah dibuat.
+                </strong>
+
+                <p>
+                    Kamu dapat melihat detail atau mengubah pembagian dana
+                    melalui tombol aksi pada daftar alokasi.
+                </p>
+            </div>
+
+        </div>
+
+    @endif
 
     {{-- DAFTAR ALOKASI --}}
     <div class="alokasi-panel">
@@ -397,20 +569,42 @@
         <div class="alokasi-panel-header">
 
             <div class="alokasi-heading">
+
                 <div class="alokasi-heading-icon">
                     <i class="fas fa-calendar-alt"></i>
                 </div>
 
                 <div>
                     <h5>Daftar Alokasi Bulanan</h5>
-                    <p>Kelola dan pantau pembagian anggaran bulanan.</p>
+
+                    <p>
+                        Kelola dan pantau pembagian anggaran bulanan.
+                    </p>
                 </div>
+
             </div>
 
-            <a href="{{ route('allocations.create') }}" class="btn-tambah-alokasi">
-                <i class="fas fa-plus"></i>
-                Tambah Alokasi
-            </a>
+            @if($anggaranAktif)
+
+                <span class="btn-alokasi-disabled"
+                      title="Anggaran bulan berjalan sudah dibuat">
+
+                    <i class="fas fa-check-circle"></i>
+                    Anggaran Bulan Ini Sudah Dibuat
+
+                </span>
+
+            @else
+
+                <a href="{{ route('allocations.create') }}"
+                   class="btn-tambah-alokasi">
+
+                    <i class="fas fa-plus"></i>
+                    Tambah Alokasi
+
+                </a>
+
+            @endif
 
         </div>
 
@@ -424,9 +618,10 @@
                         <tr>
                             <th width="55" class="text-center">No.</th>
                             <th>Periode</th>
-                            <th>Total Uang</th>
+                            <th>Dana Anggaran</th>
                             <th>Total Dialokasikan</th>
-                            <th>Sisa Anggaran</th>
+                            <th>Belum Dialokasikan</th>
+                            <th>Status</th>
                             <th width="150" class="text-center">Aksi</th>
                         </tr>
                     </thead>
@@ -436,8 +631,14 @@
                         @forelse($budgets as $index => $budget)
 
                             @php
-                                $totalAlokasi = $budget->allocations->sum('jumlah_alokasi');
-                                $sisa = $budget->total_uang - $totalAlokasi;
+                                $totalAlokasi = (float) $budget->allocations->sum('jumlah_alokasi');
+
+                                $sisa = max(
+                                    0,
+                                    (float) $budget->total_uang - $totalAlokasi
+                                );
+
+                                $statusAktif = ($budget->status ?? 'aktif') === 'aktif';
                             @endphp
 
                             <tr>
@@ -466,43 +667,69 @@
                                 </td>
 
                                 <td>
+                                    @if($statusAktif)
+                                        <span class="alokasi-status status-aktif">
+                                            <i class="fas fa-check-circle mr-1"></i>
+                                            Aktif
+                                        </span>
+                                    @else
+                                        <span class="alokasi-status status-selesai">
+                                            <i class="fas fa-lock mr-1"></i>
+                                            Selesai
+                                        </span>
+                                    @endif
+                                </td>
+
+                                <td>
+
                                     <div class="alokasi-actions">
 
-                                        {{-- Tombol Detail --}}
+                                        {{-- DETAIL --}}
                                         <a href="{{ route('allocations.show', $budget->id) }}"
                                            class="btn btn-detail-alokasi"
                                            title="Lihat detail"
                                            aria-label="Lihat detail">
+
                                             <i class="fas fa-eye"></i>
+
                                         </a>
 
-                                        {{-- Tombol Edit --}}
-                                        <a href="{{ route('allocations.edit', $budget->id) }}"
-                                           class="btn btn-edit-alokasi"
-                                           title="Edit alokasi"
-                                           aria-label="Edit alokasi">
-                                            <i class="fas fa-pen"></i>
-                                        </a>
+                                        @if($statusAktif)
 
-                                        {{-- Tombol Hapus --}}
-                                        <form action="{{ route('allocations.destroy', $budget->id) }}"
-                                              method="POST"
-                                              class="d-inline"
-                                              onsubmit="return confirm('Yakin ingin menghapus alokasi ini?')">
+                                            {{-- EDIT --}}
+                                            <a href="{{ route('allocations.edit', $budget->id) }}"
+                                               class="btn btn-edit-alokasi"
+                                               title="Edit alokasi"
+                                               aria-label="Edit alokasi">
 
-                                            @csrf
-                                            @method('DELETE')
+                                                <i class="fas fa-pen"></i>
 
-                                            <button type="submit"
-                                                    class="btn btn-hapus-alokasi"
-                                                    title="Hapus alokasi"
-                                                    aria-label="Hapus alokasi">
-                                                <i class="fas fa-trash-alt"></i>
-                                            </button>
+                                            </a>
 
-                                        </form>
+                                            {{-- HAPUS --}}
+                                            <form action="{{ route('allocations.destroy', $budget->id) }}"
+                                                  method="POST"
+                                                  class="d-inline"
+                                                  onsubmit="return confirm('Yakin ingin menghapus alokasi ini? Saldo dompet yang tersisa akan dikembalikan ke Saldo Utama.')">
+
+                                                @csrf
+                                                @method('DELETE')
+
+                                                <button type="submit"
+                                                        class="btn btn-hapus-alokasi"
+                                                        title="Hapus alokasi"
+                                                        aria-label="Hapus alokasi">
+
+                                                    <i class="fas fa-trash-alt"></i>
+
+                                                </button>
+
+                                            </form>
+
+                                        @endif
 
                                     </div>
+
                                 </td>
 
                             </tr>
@@ -510,7 +737,7 @@
                         @empty
 
                             <tr>
-                                <td colspan="6" class="alokasi-empty">
+                                <td colspan="7" class="alokasi-empty">
 
                                     <div class="alokasi-empty-icon">
                                         <i class="fas fa-folder-open"></i>
@@ -519,13 +746,16 @@
                                     <h6>Belum Ada Alokasi Bulanan</h6>
 
                                     <p>
-                                        Data pembagian anggaran bulanan akan ditampilkan di sini.
+                                        Kamu belum membuat pembagian Saldo Utama
+                                        ke dompet bulanan.
                                     </p>
 
                                     <a href="{{ route('allocations.create') }}"
                                        class="btn-tambah-alokasi mt-3">
+
                                         <i class="fas fa-plus"></i>
                                         Tambah Alokasi Pertama
+
                                     </a>
 
                                 </td>

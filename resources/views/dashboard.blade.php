@@ -155,71 +155,95 @@
     {{-- Statistik keuangan --}}
     <div class="row">
 
+        {{-- Saldo Utama --}}
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="dashboard-stat">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label mb-2">Saldo Utama</div>
+
+                        <div class="stat-value">
+                            Rp {{ number_format($saldoUtama, 0, ',', '.') }}
+                        </div>
+                    </div>
+
+                    <div class="stat-icon icon-green">
+                        <i class="fas fa-piggy-bank"></i>
+                    </div>
+                </div>
+
+                <div class="small text-muted mt-3">
+                    Dana tersedia untuk dialokasikan
+                </div>
+            </div>
+        </div>
+
+        {{-- Total Anggaran --}}
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="dashboard-stat">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
                         <div class="stat-label mb-2">Total Anggaran</div>
+
                         <div class="stat-value">
                             Rp {{ number_format($totalAnggaran, 0, ',', '.') }}
                         </div>
                     </div>
+
                     <div class="stat-icon icon-blue">
                         <i class="fas fa-wallet"></i>
                     </div>
                 </div>
-                <div class="small text-muted mt-3">Anggaran bulan ini</div>
-            </div>
-        </div>
 
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="dashboard-stat">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="stat-label mb-2">Total Saldo</div>
-                        <div class="stat-value">
-                            Rp {{ number_format($totalSaldo, 0, ',', '.') }}
-                        </div>
-                    </div>
-                    <div class="stat-icon icon-green">
-                        <i class="fas fa-piggy-bank"></i>
-                    </div>
+                <div class="small text-muted mt-3">
+                    Anggaran bulan ini
                 </div>
-                <div class="small text-muted mt-3">Saldo seluruh dompet</div>
             </div>
         </div>
 
+        {{-- Pengeluaran --}}
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="dashboard-stat">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
                         <div class="stat-label mb-2">Pengeluaran</div>
+
                         <div class="stat-value">
                             Rp {{ number_format($totalPengeluaran, 0, ',', '.') }}
                         </div>
                     </div>
+
                     <div class="stat-icon icon-red">
                         <i class="fas fa-shopping-cart"></i>
                     </div>
                 </div>
-                <div class="small text-muted mt-3">Pengeluaran bulan ini</div>
+
+                <div class="small text-muted mt-3">
+                    Pengeluaran bulan ini
+                </div>
             </div>
         </div>
 
+        {{-- Pemasukan --}}
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="dashboard-stat">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
                         <div class="stat-label mb-2">Pemasukan</div>
+
                         <div class="stat-value">
                             Rp {{ number_format($totalPemasukan, 0, ',', '.') }}
                         </div>
                     </div>
+
                     <div class="stat-icon icon-purple">
                         <i class="fas fa-money-bill-wave"></i>
                     </div>
                 </div>
-                <div class="small text-muted mt-3">Pemasukan bulan ini</div>
+
+                <div class="small text-muted mt-3">
+                    Pemasukan bulan ini
+                </div>
             </div>
         </div>
 
@@ -233,7 +257,10 @@
 
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div>
-                        <h5 class="font-weight-bold mb-1">Ringkasan Dompet</h5>
+                        <h5 class="font-weight-bold mb-1">
+                            Ringkasan Dompet
+                        </h5>
+
                         <p class="text-muted small mb-0">
                             Kondisi saldo setiap dompet.
                         </p>
@@ -247,6 +274,7 @@
 
                 <div class="table-responsive">
                     <table class="table table-hover dashboard-table mb-0">
+
                         <thead>
                             <tr>
                                 <th>Dompet</th>
@@ -262,6 +290,7 @@
                                         <i class="{{ $wallet->category->icon ?? 'fas fa-wallet' }} mr-1"
                                            style="color: {{ $wallet->category->warna ?? '#2878D0' }}">
                                         </i>
+
                                         {{ $wallet->category->nama ?? 'Lainnya' }}
                                     </td>
 
@@ -278,6 +307,7 @@
                                     <td colspan="3" class="empty-state">
                                         Belum ada dompet bulan ini.
                                         <br>
+
                                         <a href="{{ route('allocations.index') }}">
                                             Buat alokasi anggaran
                                         </a>
@@ -285,7 +315,19 @@
                                 </tr>
                             @endforelse
                         </tbody>
+
                     </table>
+                </div>
+
+                {{-- Total saldo dompet --}}
+                <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+                    <span class="text-muted small font-weight-bold">
+                        Total Saldo Dompet
+                    </span>
+
+                    <strong class="text-success">
+                        Rp {{ number_format($totalSaldoDompet, 0, ',', '.') }}
+                    </strong>
                 </div>
 
             </section>
@@ -295,7 +337,10 @@
         <div class="col-12 col-lg-5">
             <section class="dashboard-panel">
 
-                <h5 class="font-weight-bold mb-1">Akses Cepat</h5>
+                <h5 class="font-weight-bold mb-1">
+                    Akses Cepat
+                </h5>
+
                 <p class="text-muted small mb-3">
                     Pilih fitur yang ingin kamu gunakan.
                 </p>
@@ -304,9 +349,12 @@
                     <span class="quick-link-icon">
                         <i class="fas fa-calendar-alt"></i>
                     </span>
+
                     <span>
                         <strong class="d-block">Alokasi Bulanan</strong>
-                        <small class="text-muted">Atur anggaran bulanan</small>
+                        <small class="text-muted">
+                            Atur anggaran bulanan
+                        </small>
                     </span>
                 </a>
 
@@ -314,9 +362,12 @@
                     <span class="quick-link-icon">
                         <i class="fas fa-wallet"></i>
                     </span>
+
                     <span>
                         <strong class="d-block">Dompet Saya</strong>
-                        <small class="text-muted">Pantau saldo dompet</small>
+                        <small class="text-muted">
+                            Pantau saldo dompet
+                        </small>
                     </span>
                 </a>
 
@@ -324,9 +375,12 @@
                     <span class="quick-link-icon">
                         <i class="fas fa-exchange-alt"></i>
                     </span>
+
                     <span>
                         <strong class="d-block">Transaksi</strong>
-                        <small class="text-muted">Catat pemasukan dan pengeluaran</small>
+                        <small class="text-muted">
+                            Catat pemasukan dan pengeluaran
+                        </small>
                     </span>
                 </a>
 
@@ -334,9 +388,12 @@
                     <span class="quick-link-icon">
                         <i class="fas fa-piggy-bank"></i>
                     </span>
+
                     <span>
                         <strong class="d-block">Tabungan</strong>
-                        <small class="text-muted">Kelola target tabungan</small>
+                        <small class="text-muted">
+                            Kelola target tabungan
+                        </small>
                     </span>
                 </a>
 
@@ -344,9 +401,12 @@
                     <span class="quick-link-icon">
                         <i class="fas fa-chart-pie"></i>
                     </span>
+
                     <span>
                         <strong class="d-block">Laporan Keuangan</strong>
-                        <small class="text-muted">Lihat ringkasan keuangan</small>
+                        <small class="text-muted">
+                            Lihat ringkasan keuangan
+                        </small>
                     </span>
                 </a>
 
@@ -361,7 +421,10 @@
         <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-3">
 
             <div>
-                <h5 class="font-weight-bold mb-1">Transaksi Terbaru</h5>
+                <h5 class="font-weight-bold mb-1">
+                    Transaksi Terbaru
+                </h5>
+
                 <p class="text-muted small mb-0">
                     Enam aktivitas transaksi terakhir bulan ini.
                 </p>
@@ -371,6 +434,7 @@
                class="btn btn-outline-primary btn-sm mt-2 mt-sm-0">
                 Lihat Semua
             </a>
+
         </div>
 
         <div class="table-responsive">
@@ -394,18 +458,26 @@
 
                             <td>
                                 @if($transaction->jenis == 'pemasukan')
-                                    <span class="badge badge-success">Pemasukan</span>
+                                    <span class="badge badge-success">
+                                        Pemasukan
+                                    </span>
                                 @elseif($transaction->jenis == 'pengeluaran')
-                                    <span class="badge badge-danger">Pengeluaran</span>
+                                    <span class="badge badge-danger">
+                                        Pengeluaran
+                                    </span>
                                 @else
-                                    <span class="badge badge-info">Transfer</span>
+                                    <span class="badge badge-info">
+                                        Transfer
+                                    </span>
                                 @endif
                             </td>
 
                             <td>
                                 @if($transaction->jenis == 'transfer')
                                     {{ $transaction->fromAllocation?->category?->nama ?? 'Dompet asal' }}
+
                                     <i class="fas fa-arrow-right mx-1"></i>
+
                                     {{ $transaction->toAllocation?->category?->nama ?? 'Dompet tujuan' }}
                                 @else
                                     {{ $transaction->keterangan ?: '-' }}
@@ -427,6 +499,7 @@
                             <td colspan="4" class="empty-state">
                                 Belum ada transaksi bulan ini.
                                 <br>
+
                                 <a href="{{ route('transactions.index') }}">
                                     Tambahkan transaksi
                                 </a>

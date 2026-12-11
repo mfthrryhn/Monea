@@ -9,6 +9,7 @@ use App\Models\Transaction;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class SavingsGoalController extends Controller
 {
@@ -64,7 +65,6 @@ class SavingsGoalController extends Controller
         $goal = SavingsGoal::where('user_id', $userId)
             ->findOrFail($id);
 
-        // Mengambil transaksi yang terhubung langsung dengan target tabungan
         $transactions = Transaction::where('user_id', $userId)
             ->where('savings_goal_id', $goal->id)
             ->where('jenis', 'pengeluaran')
@@ -76,6 +76,40 @@ class SavingsGoalController extends Controller
             'goal',
             'transactions'
         ));
+    }
+
+    // Mengunduh kwitansi PDF setoran tabungan
+    public function kwitansiSetoran($id)
+    {
+        $transaction = Transaction::with([
+            'fromAllocation.category',
+        ])
+            ->where('user_id', auth()->id())
+            ->whereNotNull('savings_goal_id')
+            ->where('jenis', 'pengeluaran')
+            ->findOrFail($id);
+
+        $goal = SavingsGoal::where('user_id', auth()->id())
+            ->findOrFail($transaction->savings_goal_id);
+
+        $pengguna = auth()->user();
+
+        $nomorKwitansi = 'MNE-SETOR-' .
+            $transaction->tanggal->format('Ymd') . '-' .
+            str_pad($transaction->id, 6, '0', STR_PAD_LEFT);
+
+        $pdf = Pdf::loadView('savings.pdf.kwitansi-setoran', compact(
+            'transaction',
+            'goal',
+            'pengguna',
+            'nomorKwitansi'
+        ));
+
+        $pdf->setPaper('A4', 'portrait');
+
+        return $pdf->download(
+            'kwitansi-setoran-' . $transaction->id . '.pdf'
+        );
     }
 
     // Menampilkan form tambah setoran
@@ -90,7 +124,6 @@ class SavingsGoalController extends Controller
                 ->with('success', 'Target tabungan ini sudah tercapai.');
         }
 
-        // Mengambil dompet pada bulan berjalan
         $budget = MonthlyBudget::with('allocations.category')
             ->where('user_id', auth()->id())
             ->where('bulan', now()->month)

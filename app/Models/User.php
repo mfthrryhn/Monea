@@ -15,6 +15,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'saldo_utama',
     ];
 
     protected $hidden = [
@@ -27,28 +28,25 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'saldo_utama' => 'decimal:2',
         ];
     }
 
-    // Pengguna memiliki banyak kategori dompet
     public function categories(): HasMany
     {
         return $this->hasMany(Category::class);
     }
 
-    // Pengguna memiliki banyak anggaran bulanan
     public function monthlyBudgets(): HasMany
     {
         return $this->hasMany(MonthlyBudget::class);
     }
 
-    // Pengguna memiliki banyak transaksi
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class);
     }
 
-    // Pengguna memiliki banyak target tabungan
     public function savingsGoals(): HasMany
     {
         return $this->hasMany(SavingsGoal::class);

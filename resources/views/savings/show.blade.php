@@ -193,6 +193,25 @@
         color: #334155;
     }
 
+    .btn-saving-receipt {
+        display: inline-block;
+        background: #fff;
+        border: 1px solid #2563eb;
+        color: #2563eb;
+        border-radius: 6px;
+        padding: 6px 10px;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+        text-decoration: none;
+    }
+
+    .btn-saving-receipt:hover {
+        background: #2563eb;
+        color: #fff;
+        text-decoration: none;
+    }
+
     @media (max-width: 576px) {
         .saving-detail-body {
             padding: 16px;
@@ -459,10 +478,11 @@
 
                         <thead>
                             <tr>
-                                <th style="width: 60px;">No.</th>
+                                <th style="width: 50px;">No.</th>
                                 <th>Tanggal</th>
                                 <th>Keterangan</th>
                                 <th class="text-right">Nominal</th>
+                                <th class="text-center">Aksi</th>
                             </tr>
                         </thead>
 
@@ -471,7 +491,9 @@
                             @forelse($transactions as $transaction)
 
                                 <tr>
-                                    <td>{{ $loop->iteration }}</td>
+                                    <td>
+                                        {{ $loop->iteration }}
+                                    </td>
 
                                     <td>
                                         {{ \Carbon\Carbon::parse($transaction->tanggal)->format('d/m/Y') }}
@@ -482,14 +504,25 @@
                                     </td>
 
                                     <td class="text-right font-weight-bold text-success">
-                                        Rp {{ number_format($transaction->nominal, 0, ',', '.') }}
+                                        Rp {{ number_format((float) $transaction->nominal, 0, ',', '.') }}
+                                    </td>
+
+                                    <td class="text-center">
+                                        <a href="{{ route('savings.kwitansi-setoran', $transaction->id) }}"
+                                           class="btn-saving-receipt"
+                                           title="Unduh kwitansi setoran PDF">
+
+                                            <i class="fas fa-file-pdf mr-1"></i>
+                                            Cetak Kwitansi
+
+                                        </a>
                                     </td>
                                 </tr>
 
                             @empty
 
                                 <tr>
-                                    <td colspan="4" class="text-center py-5">
+                                    <td colspan="5" class="text-center py-5">
 
                                         <i class="fas fa-receipt fa-2x text-muted mb-3"></i>
 
@@ -515,6 +548,7 @@
                 @if($transactions->isNotEmpty())
                     <div class="saving-detail-footer">
                         Total {{ $transactions->count() }} catatan setoran.
+                        Klik tombol Cetak Kwitansi untuk mengunduh bukti setoran PDF.
                     </div>
                 @endif
 

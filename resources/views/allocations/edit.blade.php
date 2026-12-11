@@ -16,7 +16,16 @@
 
     $alokasiLama = $budget->allocations->keyBy('category_id');
 
-    // Mengambil data alokasi lama atau data setelah validasi gagal.
+    /*
+     * Saldo tersedia untuk edit:
+     * Saldo Utama sekarang + saldo seluruh dompet anggaran lama.
+     *
+     * Controller melarang edit anggaran yang sudah memiliki transaksi,
+     * sehingga saldo dompet lama dapat dikembalikan terlebih dahulu.
+     */
+    $saldoTersedia = (float) (auth()->user()->saldo_utama ?? 0)
+        + (float) $budget->allocations->sum('saldo');
+
     $dataAlokasi = old('allocations');
 
     if (!is_array($dataAlokasi)) {
@@ -29,6 +38,57 @@
 @endphp
 
 <style>
+    .alokasi-edit-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 3px 12px rgba(15, 23, 42, .04);
+    }
+
+    .alokasi-edit-card .card-header {
+        background: #fff;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 17px 20px;
+    }
+
+    .alokasi-edit-card .card-title {
+        color: #263445;
+        font-size: 16px;
+    }
+
+    .alokasi-edit-card .card-body {
+        padding: 22px;
+    }
+
+    .alokasi-section-title {
+        color: #263445;
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 17px;
+    }
+
+    .alokasi-section-title i {
+        color: #2563eb;
+    }
+
+    .alokasi-edit-card .form-control {
+        border: 1px solid #dbe3ed;
+        border-radius: 7px;
+        height: 40px;
+        font-size: 13px;
+    }
+
+    .alokasi-edit-card .form-control:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, .10);
+    }
+
+    .alokasi-edit-card label {
+        color: #475569;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
     .input-nominal::-webkit-inner-spin-button,
     .input-nominal::-webkit-outer-spin-button {
         -webkit-appearance: none;
@@ -39,14 +99,78 @@
         -moz-appearance: textfield;
     }
 
-    .small-box .inner h4 {
-        font-size: 22px;
-        font-weight: 700;
+    .saldo-info {
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 9px;
+        padding: 13px 15px;
+        margin-bottom: 20px;
     }
 
-    .small-box .inner p {
-        font-size: 14px;
+    .saldo-info i {
+        color: #2563eb;
+    }
+
+    .saldo-info strong {
+        color: #1d4ed8;
+    }
+
+    .saldo-info p {
+        color: #64748b;
+        font-size: 12px;
+        margin: 4px 0 0;
+    }
+
+    .alokasi-summary {
+        border-radius: 10px;
+        padding: 17px;
+        min-height: 105px;
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 15px;
+    }
+
+    .alokasi-summary h4 {
+        font-size: 21px;
+        font-weight: 700;
+        margin-bottom: 5px;
+        position: relative;
+        z-index: 1;
+    }
+
+    .alokasi-summary p {
+        font-size: 13px;
         margin-bottom: 0;
+        position: relative;
+        z-index: 1;
+    }
+
+    .alokasi-summary .summary-icon {
+        position: absolute;
+        right: 13px;
+        top: 20px;
+        font-size: 35px;
+        opacity: .18;
+    }
+
+    .summary-primary {
+        background: #2563eb;
+        color: #fff;
+    }
+
+    .summary-info {
+        background: #0ea5e9;
+        color: #fff;
+    }
+
+    .summary-success {
+        background: #16a34a;
+        color: #fff;
+    }
+
+    .summary-danger {
+        background: #dc2626;
+        color: #fff;
     }
 
     .btn-tambah-alokasi {
@@ -63,19 +187,18 @@
         font-weight: 600;
         text-decoration: none !important;
         transition: .2s ease;
+        cursor: pointer;
     }
 
     .btn-tambah-alokasi:hover {
         color: #fff !important;
         background: #1d4ed8;
         border-color: #1d4ed8;
-        box-shadow: 0 4px 12px rgba(37, 99, 235, .2);
     }
 
     .btn-tambah-alokasi:disabled {
         opacity: .55;
         cursor: not-allowed;
-        box-shadow: none;
     }
 
     .btn-kembali-alokasi {
@@ -97,7 +220,6 @@
     .btn-kembali-alokasi:hover {
         color: #334155 !important;
         background: #e2e8f0;
-        border-color: #cbd5e1;
     }
 
     .alokasi-form-footer {
@@ -116,13 +238,26 @@
         background: #fee2e2;
         color: #dc2626;
         border-radius: 6px;
-        padding: 6px 10px;
+        padding: 7px 11px;
         cursor: pointer;
         transition: .2s ease;
     }
 
     .btn-hapus-dompet:hover {
         background: #fecaca;
+    }
+
+    .table-alokasi thead th {
+        background: #f8fafc;
+        color: #475569;
+        font-size: 12px;
+        font-weight: 700;
+        vertical-align: middle;
+    }
+
+    .table-alokasi tbody td {
+        font-size: 13px;
+        vertical-align: middle;
     }
 
     @media (max-width: 575px) {
@@ -135,30 +270,33 @@
         .alokasi-form-footer button {
             width: 100%;
         }
+
+        .alokasi-edit-card .card-body {
+            padding: 15px;
+        }
     }
 </style>
 
-<div class="card card-warning card-outline">
+<div class="card alokasi-edit-card">
 
     <div class="card-header">
         <h3 class="card-title font-weight-bold">
-            <i class="fas fa-edit mr-2"></i>
+            <i class="fas fa-edit mr-2 text-primary"></i>
             Form Edit Alokasi Bulanan
         </h3>
     </div>
 
     <form action="{{ route('allocations.update', $budget->id) }}" method="POST">
-
         @csrf
         @method('PUT')
 
         <div class="card-body">
 
-            {{-- Pesan kesalahan validasi --}}
+            {{-- PESAN VALIDASI --}}
             @if($errors->any())
                 <div class="alert alert-danger">
                     <strong>Terjadi kesalahan:</strong>
-                    <ul class="mb-0">
+                    <ul class="mb-0 mt-1">
                         @foreach($errors->all() as $error)
                             <li>{{ $error }}</li>
                         @endforeach
@@ -166,17 +304,33 @@
                 </div>
             @endif
 
+            {{-- INFORMASI SALDO --}}
+            <div class="saldo-info">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-wallet mr-2"></i>
+                    <strong>Saldo Utama Tersedia</strong>
+                </div>
+
+                <h4 class="font-weight-bold mb-0 mt-2">
+                    Rp{{ number_format($saldoTersedia, 0, ',', '.') }}
+                </h4>
+
+                <p>
+                    Saldo ini sudah memperhitungkan pengembalian saldo dompet dari anggaran yang sedang diedit.
+                </p>
+            </div>
+
             {{-- INFORMASI ANGGARAN --}}
-            <h5 class="font-weight-bold mb-3">
-                <i class="fas fa-wallet text-primary mr-1"></i>
+            <h5 class="alokasi-section-title">
+                <i class="fas fa-calendar-alt mr-1"></i>
                 Informasi Anggaran
             </h5>
 
             <div class="row">
 
-                <div class="col-md-4">
+                <div class="col-md-6">
                     <div class="form-group">
-                        <label>Bulan</label>
+                        <label>Bulan Anggaran</label>
 
                         <select name="bulan" class="form-control" required>
                             @foreach($namaBulan as $nomor => $nama)
@@ -189,9 +343,9 @@
                     </div>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-md-6">
                     <div class="form-group">
-                        <label>Tahun</label>
+                        <label>Tahun Anggaran</label>
 
                         <input type="number"
                                name="tahun"
@@ -203,67 +357,57 @@
                     </div>
                 </div>
 
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label>Total Uang Bulanan (Rp)</label>
+            </div>
 
-                        <input type="number"
-                               name="total_uang"
-                               id="total_uang"
-                               class="form-control input-nominal"
-                               min="1"
-                               step="1"
-                               placeholder="Masukkan total uang bulanan"
-                               value="{{ old('total_uang', $budget->total_uang) }}"
-                               required>
-                    </div>
-                </div>
+            {{-- SALDO TERSEDIA --}}
+            <div class="form-group">
+                <label>Saldo Utama untuk Dialokasikan (Rp)</label>
 
+                <input type="number"
+                       name="total_uang"
+                       id="total_uang"
+                       class="form-control input-nominal"
+                       value="{{ old('total_uang', $saldoTersedia) }}"
+                       min="1"
+                       step="1"
+                       readonly>
+
+                <small class="text-muted">
+                    Nilai ini dihitung otomatis berdasarkan Saldo Utama dan saldo dompet anggaran lama.
+                </small>
             </div>
 
             <hr>
 
-            {{-- RINGKASAN PEMBAGIAN UANG --}}
-            <h5 class="font-weight-bold mb-3">
-                <i class="fas fa-chart-pie text-primary mr-1"></i>
+            {{-- RINGKASAN --}}
+            <h5 class="alokasi-section-title">
+                <i class="fas fa-chart-pie mr-1"></i>
                 Ringkasan Pembagian Uang
             </h5>
 
             <div class="row">
 
                 <div class="col-md-4">
-                    <div class="small-box bg-primary">
-                        <div class="inner">
-                            <h4 id="tampilan-total">Rp0</h4>
-                            <p>Total Uang Bulanan</p>
-                        </div>
-                        <div class="icon">
-                            <i class="fas fa-wallet"></i>
-                        </div>
+                    <div class="alokasi-summary summary-primary">
+                        <h4 id="tampilan-total">Rp0</h4>
+                        <p>Saldo Utama Tersedia</p>
+                        <i class="fas fa-wallet summary-icon"></i>
                     </div>
                 </div>
 
                 <div class="col-md-4">
-                    <div class="small-box bg-info">
-                        <div class="inner">
-                            <h4 id="tampilan-alokasi">Rp0</h4>
-                            <p>Total Alokasi</p>
-                        </div>
-                        <div class="icon">
-                            <i class="fas fa-chart-pie"></i>
-                        </div>
+                    <div class="alokasi-summary summary-info">
+                        <h4 id="tampilan-alokasi">Rp0</h4>
+                        <p>Total Alokasi</p>
+                        <i class="fas fa-chart-pie summary-icon"></i>
                     </div>
                 </div>
 
                 <div class="col-md-4">
-                    <div class="small-box bg-success" id="kotak-sisa">
-                        <div class="inner">
-                            <h4 id="tampilan-sisa">Rp0</h4>
-                            <p id="label-sisa">Sisa Uang</p>
-                        </div>
-                        <div class="icon">
-                            <i class="fas fa-coins"></i>
-                        </div>
+                    <div class="alokasi-summary summary-success" id="kotak-sisa">
+                        <h4 id="tampilan-sisa">Rp0</h4>
+                        <p id="label-sisa">Sisa Saldo Utama</p>
+                        <i class="fas fa-coins summary-icon"></i>
                     </div>
                 </div>
 
@@ -271,34 +415,40 @@
 
             <div class="alert alert-danger"
                  id="peringatan-alokasi"
-                 style="display: none;">
+                 style="display:none;">
 
                 <i class="fas fa-exclamation-triangle mr-1"></i>
-
-                Total alokasi melebihi total uang bulanan.
+                Total alokasi melebihi Saldo Utama yang tersedia.
                 Silakan periksa kembali nominal alokasi.
 
             </div>
 
             <div class="alert alert-warning"
                  id="peringatan-total"
-                 style="display: none;">
+                 style="display:none;">
 
                 <i class="fas fa-exclamation-circle mr-1"></i>
+                Saldo Utama harus lebih dari Rp0.
 
-                Total uang bulanan harus lebih dari Rp0.
+            </div>
+
+            <div class="alert alert-warning"
+                 id="peringatan-dompet"
+                 style="display:none;">
+
+                <i class="fas fa-exclamation-circle mr-1"></i>
+                Minimal satu dompet harus dipilih.
 
             </div>
 
             <hr>
 
-            {{-- PEMBAGIAN UANG KE DOMPET --}}
-            <h5 class="font-weight-bold mb-3">
-                <i class="fas fa-layer-group text-primary mr-1"></i>
+            {{-- PEMBAGIAN KE DOMPET --}}
+            <h5 class="alokasi-section-title">
+                <i class="fas fa-layer-group mr-1"></i>
                 Pembagian Uang ke Dompet
             </h5>
 
-            {{-- PILIH DOMPET --}}
             <div class="form-group">
 
                 <label for="pilih_dompet">Pilih Dompet</label>
@@ -327,7 +477,7 @@
                         <button type="button"
                                 class="btn-tambah-alokasi"
                                 id="tombol-tambah-dompet"
-                                style="width: 100%;">
+                                style="width:100%;">
 
                             <i class="fas fa-plus"></i>
                             Tambah Dompet
@@ -339,13 +489,12 @@
 
             </div>
 
-
-            {{-- TABEL DOMPET TERPILIH --}}
+            {{-- DAFTAR DOMPET --}}
             <div class="table-responsive">
 
-                <table class="table table-bordered">
+                <table class="table table-bordered table-alokasi">
 
-                    <thead class="bg-light">
+                    <thead>
                         <tr>
                             <th width="50">No</th>
                             <th>Nama Dompet</th>
@@ -366,15 +515,6 @@
                     </tbody>
 
                 </table>
-
-            </div>
-
-            <div class="alert alert-warning"
-                 id="peringatan-dompet"
-                 style="display: none;">
-
-                <i class="fas fa-exclamation-circle mr-1"></i>
-                Minimal satu dompet harus dipilih.
 
             </div>
 
@@ -408,13 +548,11 @@
 
 @endsection
 
-{{-- JAVASCRIPT --}}
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
     const totalInput = document.getElementById('total_uang');
-
     const pilihDompet = document.getElementById('pilih_dompet');
     const tombolTambah = document.getElementById('tombol-tambah-dompet');
     const daftarDompet = document.getElementById('daftar-dompet');
@@ -432,17 +570,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const submitButton = document.getElementById('tombol-simpan');
 
-    // Menyimpan ID dompet yang sudah ditampilkan.
     const dompetTerpilih = new Set();
 
-    // Data alokasi yang sudah tersimpan atau hasil validasi sebelumnya.
     const alokasiLama = @json($dataAlokasi);
 
     function formatRupiah(angka) {
         return 'Rp' + angka.toLocaleString('id-ID');
     }
 
-    // Memperbarui nomor urut tabel.
     function perbaruiNomor() {
 
         const rows = daftarDompet.querySelectorAll('.baris-dompet');
@@ -458,7 +593,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // Menambahkan dompet ke daftar.
     function tambahDompet(id, nama, icon, warna, nominal = '') {
 
         if (dompetTerpilih.has(String(id))) {
@@ -470,11 +604,9 @@ document.addEventListener('DOMContentLoaded', function () {
         const row = document.createElement('tr');
         row.className = 'baris-dompet';
 
-        // Nomor urut.
         const nomor = document.createElement('td');
         nomor.className = 'nomor-dompet align-middle';
 
-        // Nama dompet dan ikon.
         const namaCell = document.createElement('td');
         namaCell.className = 'align-middle';
 
@@ -485,14 +617,13 @@ document.addEventListener('DOMContentLoaded', function () {
         namaCell.appendChild(ikon);
         namaCell.appendChild(document.createTextNode(nama));
 
-        // Input nominal.
         const nominalCell = document.createElement('td');
 
         const input = document.createElement('input');
         input.type = 'number';
         input.name = 'allocations[' + id + ']';
         input.className = 'form-control input-nominal nominal-alokasi';
-        input.min = '0';
+        input.min = '1';
         input.step = '1';
         input.placeholder = 'Masukkan nominal';
         input.value = nominal;
@@ -502,7 +633,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         nominalCell.appendChild(input);
 
-        // Tombol hapus.
         const aksiCell = document.createElement('td');
         aksiCell.className = 'text-center align-middle';
 
@@ -518,7 +648,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         aksiCell.appendChild(tombolHapus);
 
-        // Gabungkan seluruh kolom.
         row.appendChild(nomor);
         row.appendChild(namaCell);
         row.appendChild(nominalCell);
@@ -526,7 +655,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         daftarDompet.appendChild(row);
 
-        // Nonaktifkan pilihan yang sudah ditambahkan.
         const option = pilihDompet.querySelector(
             'option[value="' + id + '"]'
         );
@@ -541,14 +669,11 @@ document.addEventListener('DOMContentLoaded', function () {
         hitungAlokasi();
     }
 
-    // Menghapus dompet dari daftar.
     function hapusDompet(id, row) {
 
         dompetTerpilih.delete(String(id));
-
         row.remove();
 
-        // Aktifkan kembali pilihan dompet.
         const option = pilihDompet.querySelector(
             'option[value="' + id + '"]'
         );
@@ -561,7 +686,6 @@ document.addEventListener('DOMContentLoaded', function () {
         hitungAlokasi();
     }
 
-    // Tombol tambah dompet.
     tombolTambah.addEventListener('click', function () {
 
         const id = pilihDompet.value;
@@ -579,10 +703,8 @@ document.addEventListener('DOMContentLoaded', function () {
             option.dataset.icon,
             option.dataset.warna
         );
-
     });
 
-    // Menghitung total alokasi.
     function hitungAlokasi() {
 
         const totalUang = Math.max(
@@ -605,52 +727,44 @@ document.addEventListener('DOMContentLoaded', function () {
             Math.abs(sisaUang)
         );
 
-        // Mengubah warna sisa uang.
         if (sisaUang < 0) {
 
-            remainingBox.classList.remove('bg-success');
-            remainingBox.classList.add('bg-danger');
+            remainingBox.classList.remove('summary-success');
+            remainingBox.classList.add('summary-danger');
 
             remainingLabel.textContent = 'Kelebihan Alokasi';
 
         } else {
 
-            remainingBox.classList.remove('bg-danger');
-            remainingBox.classList.add('bg-success');
+            remainingBox.classList.remove('summary-danger');
+            remainingBox.classList.add('summary-success');
 
-            remainingLabel.textContent = 'Sisa Uang';
-
+            remainingLabel.textContent = 'Sisa Saldo Utama';
         }
 
-        // Peringatan jika alokasi melebihi anggaran.
         warningAllocation.style.display =
             totalAlokasi > totalUang && totalUang > 0
                 ? 'block'
                 : 'none';
 
-        // Peringatan jika total uang belum diisi.
         warningTotal.style.display =
             totalUang <= 0
                 ? 'block'
                 : 'none';
 
-        // Peringatan jika tidak ada dompet.
         warningWallet.style.display =
             dompetTerpilih.size === 0
                 ? 'block'
                 : 'none';
 
-        // Validasi tombol simpan.
         submitButton.disabled =
             totalUang <= 0 ||
             dompetTerpilih.size === 0 ||
+            totalAlokasi <= 0 ||
             totalAlokasi > totalUang;
     }
 
-    // Hitung ulang jika total uang berubah.
-    totalInput.addEventListener('input', hitungAlokasi);
-
-    // Memunculkan dompet yang sebelumnya sudah tersimpan.
+    // Memunculkan kembali dompet yang sudah tersimpan.
     Object.keys(alokasiLama).forEach(function (id) {
 
         const option = pilihDompet.querySelector(
@@ -666,9 +780,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 option.dataset.warna,
                 alokasiLama[id]
             );
-
         }
-
     });
 
     perbaruiNomor();

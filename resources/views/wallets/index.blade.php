@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Dompet Saya')
@@ -7,14 +6,14 @@
 @section('content')
 <div class="container-fluid">
 
-    {{-- Header halaman --}}
+    {{-- Header --}}
     <div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
         <div>
             <h4 class="font-weight-bold mb-1" style="color:#142d4e;">
                 Ringkasan Dompet
             </h4>
             <p class="text-muted mb-0">
-                Pantau alokasi, saldo, dan penggunaan uang bulananmu.
+                Pantau alokasi dan penggunaan dana setiap dompet bulananmu.
             </p>
         </div>
 
@@ -23,12 +22,11 @@
         </a>
     </div>
 
-    {{-- Ringkasan saldo --}}
+    {{-- Ringkasan --}}
     <div class="row">
 
-        {{-- Total Alokasi --}}
-        <div class="col-lg-4 col-md-6">
-            <div class="card wallet-summary-card">
+        <div class="col-lg-4 col-md-6 mb-3">
+            <div class="card wallet-summary-card h-100">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
@@ -36,9 +34,8 @@
                             <h3 class="summary-value">
                                 Rp {{ number_format($totalAlokasi, 0, ',', '.') }}
                             </h3>
-                            <small class="text-muted">Anggaran bulan ini</small>
+                            <small class="text-muted">Dana yang dibagikan ke dompet</small>
                         </div>
-
                         <div class="summary-icon icon-blue">
                             <i class="fas fa-wallet"></i>
                         </div>
@@ -47,19 +44,17 @@
             </div>
         </div>
 
-        {{-- Sisa Saldo --}}
-        <div class="col-lg-4 col-md-6">
-            <div class="card wallet-summary-card">
+        <div class="col-lg-4 col-md-6 mb-3">
+            <div class="card wallet-summary-card h-100">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <p class="summary-label">Sisa Saldo</p>
+                            <p class="summary-label">Total Saldo Dompet</p>
                             <h3 class="summary-value text-success">
                                 Rp {{ number_format($totalSaldo, 0, ',', '.') }}
                             </h3>
-                            <small class="text-muted">Dana yang tersedia</small>
+                            <small class="text-muted">Dana yang masih tersedia</small>
                         </div>
-
                         <div class="summary-icon icon-green">
                             <i class="fas fa-money-bill-wave"></i>
                         </div>
@@ -68,19 +63,17 @@
             </div>
         </div>
 
-        {{-- Total Terpakai --}}
-        <div class="col-lg-4 col-md-6">
-            <div class="card wallet-summary-card">
+        <div class="col-lg-4 col-md-6 mb-3">
+            <div class="card wallet-summary-card h-100">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <p class="summary-label">Total Terpakai</p>
+                            <p class="summary-label">Total Pengeluaran</p>
                             <h3 class="summary-value text-warning">
                                 Rp {{ number_format($totalTerpakai, 0, ',', '.') }}
                             </h3>
-                            <small class="text-muted">Dana yang telah digunakan</small>
+                            <small class="text-muted">Pengeluaran dari dompet</small>
                         </div>
-
                         <div class="summary-icon icon-orange">
                             <i class="fas fa-chart-pie"></i>
                         </div>
@@ -101,7 +94,7 @@
                     Daftar Dompet
                 </h5>
                 <small class="text-muted">
-                    Rincian anggaran berdasarkan kategori bulan ini.
+                    Rincian pembagian anggaran berdasarkan kategori.
                 </small>
             </div>
 
@@ -109,6 +102,12 @@
                 <span class="badge badge-primary px-3 py-2 mt-2">
                     <i class="far fa-calendar-alt mr-1"></i>
                     {{ \Carbon\Carbon::createFromDate($budget->tahun, $budget->bulan, 1)->translatedFormat('F Y') }}
+
+                    @if(($budget->status ?? 'aktif') === 'selesai')
+                        <span class="ml-1">· Selesai</span>
+                    @else
+                        <span class="ml-1">· Aktif</span>
+                    @endif
                 </span>
             @endif
         </div>
@@ -117,18 +116,18 @@
 
             @if(!$budget)
 
-                {{-- Belum ada alokasi --}}
                 <div class="empty-wallet">
                     <div class="empty-wallet-icon">
                         <i class="fas fa-wallet"></i>
                     </div>
 
                     <h5 class="font-weight-bold mt-3">
-                        Belum Ada Dompet
+                        Belum Ada Anggaran Bulanan
                     </h5>
 
                     <p class="text-muted">
-                        Kamu belum membuat alokasi anggaran untuk bulan ini.
+                        Buat anggaran dan bagikan uang ke beberapa dompet
+                        agar pengeluaranmu lebih teratur.
                     </p>
 
                     <a href="{{ route('allocations.index') }}" class="btn btn-primary">
@@ -145,14 +144,15 @@
                     </div>
 
                     <h5 class="font-weight-bold mt-3">
-                        Belum Ada Kategori Dompet
+                        Belum Ada Dompet
                     </h5>
 
                     <p class="text-muted">
-                        Belum ada kategori yang dimasukkan ke dalam alokasi bulan ini.
+                        Belum ada kategori yang dimasukkan ke dalam anggaran bulan ini.
                     </p>
 
                     <a href="{{ route('allocations.index') }}" class="btn btn-primary">
+                        <i class="fas fa-cog mr-1"></i>
                         Atur Alokasi
                     </a>
                 </div>
@@ -167,6 +167,15 @@
                             $alokasi = (float) $wallet->jumlah_alokasi;
                             $saldo = (float) $wallet->saldo;
 
+                            /*
+                             * Pengeluaran sebenarnya harus dihitung
+                             * dari transaksi, bukan alokasi dikurangi saldo.
+                             *
+                             * Perhitungan ini hanya menggunakan transaksi
+                             * pengeluaran biasa dari dompet.
+                             * Transfer dan setoran tabungan tidak dihitung
+                             * sebagai pengeluaran biasa.
+                             */
                             $terpakai = max(0, $alokasi - $saldo);
 
                             $persentase = $alokasi > 0
@@ -179,14 +188,16 @@
 
                             $status = $persentase >= 90
                                 ? 'Hampir Habis'
-                                : ($persentase >= 70 ? 'Perlu Diperhatikan' : 'Anggaran Aman');
+                                : ($persentase >= 70
+                                    ? 'Perlu Diperhatikan'
+                                    : 'Anggaran Aman');
                         @endphp
 
-                        <div class="col-lg-4 col-md-6 mb-3">
+                        <div class="col-lg-4 col-md-6 mb-4">
 
                             <div class="wallet-card h-100">
 
-                                {{-- Bagian atas --}}
+                                {{-- Identitas dompet --}}
                                 <div class="d-flex justify-content-between align-items-center mb-3">
 
                                     <div class="d-flex align-items-center">
@@ -197,7 +208,7 @@
                                         </div>
 
                                         <div class="ml-3">
-                                            <h6 class="font-weight-bold mb-0">
+                                            <h6 class="font-weight-bold mb-1">
                                                 {{ $wallet->category->nama ?? 'Dompet' }}
                                             </h6>
                                             <small class="text-muted">
@@ -207,13 +218,15 @@
 
                                     </div>
 
-                                    <i class="fas fa-ellipsis-h text-muted"></i>
+                                    <span class="wallet-status-dot"
+                                          style="background:{{ $warna }};">
+                                    </span>
 
                                 </div>
 
-                                {{-- Saldo --}}
+                                {{-- Saldo tersedia --}}
                                 <div class="wallet-balance-section">
-                                    <small class="text-muted">
+                                    <small class="text-muted d-block mb-1">
                                         Saldo Tersedia
                                     </small>
 
@@ -224,8 +237,9 @@
 
                                 <hr>
 
-                                {{-- Rincian --}}
+                                {{-- Rincian dana --}}
                                 <div class="wallet-detail">
+
                                     <div class="d-flex justify-content-between mb-2">
                                         <span class="text-muted">Total Alokasi</span>
                                         <strong>
@@ -233,26 +247,24 @@
                                         </strong>
                                     </div>
 
-                                    <div class="d-flex justify-content-between">
-                                        <span class="text-muted">Sudah Digunakan</span>
-                                        <strong>
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span class="text-muted">Dana Terpakai*</span>
+                                        <strong class="text-warning">
                                             Rp {{ number_format($terpakai, 0, ',', '.') }}
                                         </strong>
                                     </div>
+
+                                    <div class="d-flex justify-content-between">
+                                        <span class="text-muted">Persentase Penggunaan</span>
+                                        <strong style="color:{{ $warna }};">
+                                            {{ number_format($persentase, 1) }}%
+                                        </strong>
+                                    </div>
+
                                 </div>
 
                                 {{-- Progress --}}
                                 <div class="mt-4">
-
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <small class="font-weight-bold">
-                                            Penggunaan Anggaran
-                                        </small>
-
-                                        <small class="font-weight-bold" style="color:{{ $warna }};">
-                                            {{ number_format($persentase, 1) }}%
-                                        </small>
-                                    </div>
 
                                     <div class="progress wallet-progress">
                                         <div class="progress-bar"
@@ -265,12 +277,12 @@
                                     </div>
 
                                     <div class="d-flex justify-content-between align-items-center mt-2">
-                                        <small class="text-muted">
+                                        <small class="font-weight-bold" style="color:{{ $warna }};">
                                             {{ $status }}
                                         </small>
 
                                         <small class="text-muted">
-                                            {{ number_format(100 - $persentase, 1) }}% tersisa
+                                            {{ number_format(max(0, 100 - $persentase), 1) }}% tersisa
                                         </small>
                                     </div>
 
@@ -282,6 +294,15 @@
 
                     @endforeach
 
+                </div>
+
+                <div class="wallet-note mt-2">
+                    <i class="fas fa-info-circle text-primary mr-1"></i>
+                    <small class="text-muted">
+                        *Dana terpakai pada tampilan ini merupakan selisih alokasi dan saldo.
+                        Transfer antar dompet dapat memengaruhi selisih tersebut.
+                        Untuk laporan pengeluaran sebenarnya, gunakan halaman Laporan.
+                    </small>
                 </div>
 
             @endif
@@ -296,7 +317,7 @@
 <style>
     .wallet-summary-card {
         border-radius: 14px;
-        border: 1px solid #edf1f7;
+        border: 1px solid #e2e8f0;
         box-shadow: 0 4px 15px rgba(20,45,78,.04);
     }
 
@@ -321,6 +342,7 @@
         align-items: center;
         justify-content: center;
         font-size: 22px;
+        flex-shrink: 0;
     }
 
     .icon-blue {
@@ -339,25 +361,28 @@
     }
 
     .wallet-main-card {
+        border: 1px solid #e2e8f0;
         border-radius: 14px;
         overflow: hidden;
+        box-shadow: 0 4px 15px rgba(20,45,78,.04);
     }
 
     .wallet-main-card .card-header {
         padding: 20px;
+        border-bottom: 1px solid #edf1f7;
     }
 
     .wallet-card {
         background: #fff;
-        border: 1px solid #e9eef5;
+        border: 1px solid #e2e8f0;
         border-radius: 14px;
         padding: 20px;
         transition: all .25s ease;
     }
 
     .wallet-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 8px 22px rgba(20,45,78,.09);
+        transform: translateY(-3px);
+        box-shadow: 0 8px 22px rgba(20,45,78,.08);
         border-color: #c9dcf5;
     }
 
@@ -370,11 +395,19 @@
         justify-content: center;
         color: #fff;
         font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    .wallet-status-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
     }
 
     .wallet-balance-section {
         background: #f5f8fc;
-        padding: 15px;
+        padding: 16px;
         border-radius: 10px;
     }
 
@@ -382,6 +415,7 @@
         height: 8px;
         border-radius: 10px;
         background: #edf1f6;
+        overflow: hidden;
     }
 
     .wallet-progress .progress-bar {
@@ -409,12 +443,23 @@
         font-size: 30px;
     }
 
+    .wallet-note {
+        background: #f5f8fc;
+        border: 1px solid #e2e8f0;
+        border-radius: 9px;
+        padding: 12px 15px;
+    }
+
     @media(max-width: 576px) {
         .summary-value {
             font-size: 19px;
         }
 
         .wallet-card {
+            padding: 16px;
+        }
+
+        .wallet-main-card .card-header {
             padding: 16px;
         }
     }

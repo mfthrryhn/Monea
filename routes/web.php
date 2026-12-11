@@ -77,7 +77,6 @@ Route::middleware('auth')->group(function () {
     // Transaksi
     Route::get('/transaksi', [TransactionController::class, 'index'])
         ->name('transactions.index');
-        
 
     Route::get('/transaksi/create', [TransactionController::class, 'create'])
         ->name('transactions.create');
@@ -85,8 +84,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/transaksi', [TransactionController::class, 'store'])
         ->name('transactions.store');
 
-    Route::get('/transaksi/{id}', [TransactionController::class, 'show'])
-        ->name('transactions.show');
+    Route::get('/transaksi/{id}/kwitansi', [TransactionController::class, 'kwitansi'])
+        ->name('transaksi.kwitansi');
 
     // Target Tabungan
     Route::get('/tabungan', [SavingsGoalController::class, 'index'])
@@ -107,21 +106,31 @@ Route::middleware('auth')->group(function () {
     Route::post('/tabungan/{id}/setoran', [SavingsGoalController::class, 'contribute'])
         ->name('savings.contribute');
 
+
+    Route::get('/tabungan/setoran/{id}/kwitansi', [SavingsGoalController::class, 'kwitansiSetoran'])
+        ->name('savings.kwitansi-setoran');
     // Laporan
-    Route::get('/laporan', [LaporanController::class, 'index'])
-        ->name('reports.index');
+    Route::prefix('laporan')
+        ->name('reports.')
+        ->controller(LaporanController::class)
+        ->group(function () {
 
-    Route::get('/laporan/pengeluaran', [LaporanController::class, 'expenses'])
-        ->name('reports.expenses');
+            // Laporan Pemasukan dan Pengeluaran
+            Route::get('/', 'index')
+                ->name('index');
 
-    Route::get('/laporan/transaksi', [LaporanController::class, 'transactions'])
-        ->name('reports.transactions');
+            // Laporan Alokasi Bulanan
+            Route::get('/alokasi', 'alokasi')
+                ->name('allocations');
 
-    Route::get('/laporan/detail', [LaporanController::class, 'detail'])
-        ->name('reports.detail');
+            // Export PDF Pemasukan dan Pengeluaran
+            Route::get('/export-pemasukan-pengeluaran', 'exportPemasukanPengeluaran')
+                ->name('export.pemasukan-pengeluaran');
 
-    Route::get('/laporan/export', [LaporanController::class, 'export'])
-        ->name('reports.export');
+            // Export PDF Alokasi Bulanan
+            Route::get('/export-alokasi', 'exportAlokasi')
+                ->name('export.allocations');
+        });
 
     // Pengaturan
     Route::get('/pengaturan', [SettingsController::class, 'index'])
