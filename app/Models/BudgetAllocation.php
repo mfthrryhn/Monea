@@ -52,5 +52,36 @@ class BudgetAllocation extends Model
             'to_allocation_id'
         );
     }
-}
 
+    // Total pengeluaran dari dompet ini
+    public function getTotalPengeluaranAttribute(): float
+    {
+        if ($this->relationLoaded('outgoingTransactions')) {
+            return (float) $this->outgoingTransactions
+                ->where('jenis', 'pengeluaran')
+                ->sum('nominal');
+        }
+
+        return (float) $this->outgoingTransactions()
+            ->where('jenis', 'pengeluaran')
+            ->sum('nominal');
+    }
+
+    // Daftar pengeluaran dompet ini (urut terbaru)
+    public function getDaftarPengeluaranAttribute()
+    {
+        if ($this->relationLoaded('outgoingTransactions')) {
+            return $this->outgoingTransactions
+                ->where('jenis', 'pengeluaran')
+                ->sortByDesc('tanggal')
+                ->sortByDesc('id')
+                ->values();
+        }
+
+        return $this->outgoingTransactions()
+            ->where('jenis', 'pengeluaran')
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id')
+            ->get();
+    }
+}
