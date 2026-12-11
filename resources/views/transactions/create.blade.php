@@ -1,264 +1,445 @@
-﻿@extends('layouts.app')
+
+@extends('layouts.app')
 
 @section('title', 'Tambah Transaksi')
-@section('page-title', 'Form Tambah Transaksi')
+@section('page-title', 'Tambah Transaksi')
 
 @section('content')
+
 <style>
-    .m-card {
-        background: #fff;
+    .transaksi-form-card {
         border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        border-radius: 10px;
+        box-shadow: 0 3px 12px rgba(15, 23, 42, .04);
         overflow: hidden;
     }
-    .m-card-header {
-        padding: 18px 20px;
+
+    .transaksi-form-card .card-header {
+        padding: 16px 20px;
+        background: #fff;
         border-bottom: 1px solid #e2e8f0;
-        background: #fbfdff;
     }
-    .m-card-title { margin: 0; font-size: 16px; font-weight: 700; color: #263445; }
-    .m-card-body { padding: 22px; }
-    .m-info {
+
+    .transaksi-form-card .card-title {
+        color: #142b4a;
+        font-weight: 700;
+    }
+
+    .transaksi-form-card .card-body {
+        padding: 22px;
+    }
+
+    .transaksi-form-card label {
+        color: #334155;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .transaksi-form-card .form-control {
+        min-height: 40px;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        font-size: 13px;
+    }
+
+    .transaksi-form-card .form-control:focus {
+        border-color: #60a5fa;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, .1);
+    }
+
+    .saldo-utama-info {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 15px 17px;
+        margin-bottom: 22px;
         background: #eff6ff;
         border: 1px solid #bfdbfe;
-        border-radius: 10px;
-        padding: 14px 16px;
-        margin-bottom: 20px;
+        border-radius: 9px;
+    }
+
+    .saldo-utama-info .info-label {
+        color: #475569;
+        font-size: 12px;
+        margin-bottom: 4px;
+    }
+
+    .saldo-utama-info .info-nominal {
+        color: #1d4ed8;
+        font-size: 20px;
+        font-weight: 700;
+    }
+
+    .saldo-utama-info i {
+        color: #2563eb;
+        font-size: 24px;
+    }
+
+    .transaksi-form-footer {
         display: flex;
         justify-content: space-between;
-        align-items: center;
         gap: 10px;
         flex-wrap: wrap;
-    }
-    .m-info-label { font-size: 12px; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
-    .m-info-value { font-size: 22px; font-weight: 700; color: #1d4ed8; }
-    .m-form-group { margin-bottom: 18px; }
-    .m-label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 8px; }
-    .m-required { color: #dc2626; }
-    .m-input, .m-select, .m-textarea {
-        width: 100%;
-        border: 1px solid #cbd5e1;
-        border-radius: 8px;
-        padding: 10px 14px;
-        font-size: 14px;
-        color: #1e293b;
+        padding: 15px 20px;
         background: #fff;
-        min-height: 42px;
-        transition: border-color .2s, box-shadow .2s;
+        border-top: 1px solid #e2e8f0;
     }
-    .m-input:focus, .m-select:focus, .m-textarea:focus {
-        outline: none;
-        border-color: #2563eb;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+
+    .btn-simpan-transaksi,
+    .btn-kembali-transaksi {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none !important;
     }
-    .m-textarea { min-height: 96px; resize: vertical; }
-    .m-help { font-size: 12px; color: #64748b; margin-top: 6px; }
-    .m-error { font-size: 12px; color: #dc2626; margin-top: 6px; }
-    .m-alert-danger {
-        background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;
-        border-radius: 10px; padding: 12px 16px; font-size: 13px; margin-bottom: 18px;
+
+    .btn-simpan-transaksi {
+        color: #fff;
+        background: #2563eb;
+        border: 1px solid #2563eb;
     }
-    .m-alert-warning {
-        background: #fffbeb; color: #92400e; border: 1px solid #fde68a;
-        border-radius: 10px; padding: 12px 16px; font-size: 13px; margin-bottom: 18px;
+
+    .btn-simpan-transaksi:hover {
+        color: #fff;
+        background: #1d4ed8;
     }
-    .m-actions {
-        display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;
-        padding-top: 8px; border-top: 1px solid #eef2f7; margin-top: 8px;
+
+    .btn-kembali-transaksi {
+        color: #475569 !important;
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
     }
-    .m-btn {
-        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-        height: 40px; padding: 0 20px; border-radius: 8px; font-size: 13px; font-weight: 600;
-        border: 1px solid transparent; text-decoration: none !important; cursor: pointer; transition: all .2s;
-        min-width: 120px;
+
+    .btn-kembali-transaksi:hover {
+        background: #e2e8f0;
     }
-    .m-btn-primary { background: #2563eb; color: #fff; }
-    .m-btn-primary:hover { background: #1d4ed8; color: #fff; }
-    .m-btn-secondary { background: #fff; color: #475569; border-color: #cbd5e1; }
-    .m-btn-secondary:hover { background: #f8fafc; color: #1e293b; }
-    .is-hidden { display: none !important; }
-    @media (max-width: 767px) {
-        .m-card-body { padding: 16px; }
-        .m-actions { flex-direction: column-reverse; }
-        .m-btn { width: 100%; }
+
+    .transaksi-info {
+        padding: 12px 15px;
+        border-radius: 8px;
+        font-size: 13px;
+        margin-bottom: 20px;
+    }
+
+    .transaksi-info i {
+        margin-right: 5px;
+    }
+
+    @media(max-width: 575px) {
+        .transaksi-form-footer {
+            flex-direction: column-reverse;
+        }
+
+        .transaksi-form-footer a,
+        .transaksi-form-footer button {
+            width: 100%;
+        }
+
+        .saldo-utama-info .info-nominal {
+            font-size: 17px;
+        }
     }
 </style>
 
-@if ($errors->any())
-    <div class="m-alert-danger">
-        <strong><i class="fas fa-exclamation-circle mr-1"></i> Periksa kembali input Anda.</strong>
-        <ul class="mb-0 mt-2 pl-3">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
+<div class="container-fluid px-0">
 
-<div class="m-card">
-    <div class="m-card-header">
-        <h2 class="m-card-title">Tambah Transaksi</h2>
-    </div>
-    <div class="m-card-body">
-        <div class="m-info">
-            <div>
-                <div class="m-info-label">Saldo Utama Saat Ini</div>
-                <div class="m-help" style="margin-top:4px;">Pemasukan akan menambah saldo ini.</div>
-            </div>
-            <div class="m-info-value">Rp{{ number_format($saldoUtama, 0, ',', '.') }}</div>
+    {{-- Pesan kesalahan --}}
+    @if($errors->any())
+        <div class="alert alert-danger">
+            <strong>Transaksi belum dapat disimpan:</strong>
+            <ul class="mb-0 mt-1">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <div class="card card-primary card-outline transaksi-form-card">
+
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-plus-circle mr-2"></i>
+                Form Tambah Transaksi
+            </h3>
         </div>
 
-        @if ($wallets->isEmpty())
-            <div class="m-alert-warning">
-                <i class="fas fa-info-circle mr-1"></i>
-                Belum ada dompet/alokasi aktif. Transaksi pengeluaran dan transfer membutuhkan dompet.
-                <a href="{{ route('allocations.index') }}" style="color:#1d4ed8; font-weight:600; text-decoration:underline;">Buka Alokasi Bulanan</a>.
-            </div>
-        @endif
-
-        <form action="{{ route('transactions.store') }}" method="POST" id="form-transaksi">
+        <form action="{{ route('transactions.store') }}" method="POST">
             @csrf
 
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="m-form-group">
-                        <label for="jenis" class="m-label">Jenis Transaksi <span class="m-required">*</span></label>
-                        <select name="jenis" id="jenis" class="m-select" required>
-                            <option value="pemasukan" {{ old('jenis', 'pemasukan') === 'pemasukan' ? 'selected' : '' }}>Pemasukan</option>
-                            <option value="pengeluaran" {{ old('jenis') === 'pengeluaran' ? 'selected' : '' }}>Pengeluaran</option>
-                            <option value="transfer" {{ old('jenis') === 'transfer' ? 'selected' : '' }}>Transfer</option>
-                        </select>
-                        @error('jenis') <div class="m-error">{{ $message }}</div> @enderror
+            <div class="card-body">
+
+                {{-- Informasi Saldo Utama --}}
+                <div class="saldo-utama-info">
+                    <div>
+                        <div class="info-label">Saldo Utama Saat Ini</div>
+
+                        <div class="info-nominal">
+                            Rp{{ number_format((float) $saldoUtama, 0, ',', '.') }}
+                        </div>
                     </div>
+
+                    <i class="fas fa-wallet"></i>
                 </div>
 
-                <div class="col-md-6">
-                    <div class="m-form-group">
-                        <label for="nominal" class="m-label">Nominal <span class="m-required">*</span></label>
-                        <input type="number" name="nominal" id="nominal" class="m-input" min="1" step="1" value="{{ old('nominal') }}" placeholder="Contoh: 50000" required>
-                        <div class="m-help">Masukkan nominal dalam rupiah (minimal Rp1).</div>
-                        @error('nominal') <div class="m-error">{{ $message }}</div> @enderror
-                    </div>
+                {{-- Jenis transaksi --}}
+                <div class="form-group">
+                    <label>Jenis Transaksi</label>
+
+                    <select name="jenis"
+                            id="jenis"
+                            class="form-control"
+                            required>
+
+                        {{-- Pemasukan menjadi pilihan pertama dan default --}}
+                        <option value="pemasukan"
+                            {{ old('jenis', 'pemasukan') == 'pemasukan' ? 'selected' : '' }}>
+                            Pemasukan
+                        </option>
+
+                        <option value="pengeluaran"
+                            {{ old('jenis') == 'pengeluaran' ? 'selected' : '' }}>
+                            Pengeluaran
+                        </option>
+
+                        <option value="transfer"
+                            {{ old('jenis') == 'transfer' ? 'selected' : '' }}>
+                            Transfer Antar Dompet
+                        </option>
+
+                    </select>
                 </div>
+
+                {{-- Informasi jika belum ada dompet --}}
+                @if($wallets->isEmpty())
+                    <div id="dompet-warning"
+                         class="alert alert-warning transaksi-info"
+                         style="display: none;">
+
+                        <i class="fas fa-exclamation-triangle"></i>
+
+                        Kamu belum memiliki dompet untuk bulan ini.
+                        Buat alokasi bulanan terlebih dahulu agar bisa
+                        melakukan pengeluaran atau transfer.
+
+                        <a href="{{ route('allocations.index') }}">
+                            Buat alokasi bulanan
+                        </a>.
+                    </div>
+                @endif
+
+                {{-- Dompet asal --}}
+                <div class="form-group" id="from-group">
+                    <label>Dompet Asal</label>
+
+                    <select name="from_allocation_id"
+                            id="from_allocation_id"
+                            class="form-control">
+
+                        <option value="">-- Pilih Dompet Asal --</option>
+
+                        @foreach($wallets as $wallet)
+                            <option value="{{ $wallet->id }}"
+                                {{ old('from_allocation_id') == $wallet->id ? 'selected' : '' }}>
+
+                                {{ $wallet->category->nama ?? 'Dompet' }}
+                                (Saldo: Rp{{ number_format($wallet->saldo, 0, ',', '.') }})
+
+                            </option>
+                        @endforeach
+
+                    </select>
+
+                    @error('from_allocation_id')
+                        <small class="text-danger">{{ $message }}</small>
+                    @enderror
+                </div>
+
+                {{-- Dompet tujuan --}}
+                <div class="form-group" id="to-group">
+                    <label>Dompet Tujuan</label>
+
+                    <select name="to_allocation_id"
+                            id="to_allocation_id"
+                            class="form-control">
+
+                        <option value="">-- Pilih Dompet Tujuan --</option>
+
+                        @foreach($wallets as $wallet)
+                            <option value="{{ $wallet->id }}"
+                                {{ old('to_allocation_id') == $wallet->id ? 'selected' : '' }}>
+
+                                {{ $wallet->category->nama ?? 'Dompet' }}
+                                (Saldo: Rp{{ number_format($wallet->saldo, 0, ',', '.') }})
+
+                            </option>
+                        @endforeach
+
+                    </select>
+
+                    @error('to_allocation_id')
+                        <small class="text-danger">{{ $message }}</small>
+                    @enderror
+                </div>
+
+                {{-- Nominal --}}
+                <div class="form-group">
+                    <label>Nominal (Rupiah)</label>
+
+                    <input type="number"
+                           name="nominal"
+                           class="form-control"
+                           min="1"
+                           step="1"
+                           value="{{ old('nominal') }}"
+                           placeholder="Contoh: 50000"
+                           required>
+
+                    @error('nominal')
+                        <small class="text-danger">{{ $message }}</small>
+                    @enderror
+                </div>
+
+                {{-- Tanggal --}}
+                <div class="form-group">
+                    <label>Tanggal Transaksi</label>
+
+                    <input type="date"
+                           name="tanggal"
+                           class="form-control"
+                           value="{{ old('tanggal', date('Y-m-d')) }}"
+                           required>
+
+                    @error('tanggal')
+                        <small class="text-danger">{{ $message }}</small>
+                    @enderror
+                </div>
+
+                {{-- Keterangan --}}
+                <div class="form-group mb-0">
+                    <label>Keterangan</label>
+
+                    <textarea name="keterangan"
+                              class="form-control"
+                              rows="3"
+                              maxlength="255"
+                              placeholder="Contoh: Uang kiriman orang tua atau membeli makan siang">{{ old('keterangan') }}</textarea>
+
+                    @error('keterangan')
+                        <small class="text-danger">{{ $message }}</small>
+                    @enderror
+                </div>
+
             </div>
 
-            <div class="row">
-                <div class="col-md-6" id="group-dompet-asal">
-                    <div class="m-form-group">
-                        <label for="from_allocation_id" class="m-label">Dompet Asal <span class="m-required" id="required-asal">*</span></label>
-                        <select name="from_allocation_id" id="from_allocation_id" class="m-select">
-                            <option value="">-- Pilih Dompet Asal --</option>
-                            @foreach ($wallets as $wallet)
-                                <option value="{{ $wallet->id }}" {{ (string) old('from_allocation_id') === (string) $wallet->id ? 'selected' : '' }}>
-                                    {{ $wallet->category->nama ?? 'Dompet' }} — Saldo Rp{{ number_format($wallet->saldo, 0, ',', '.') }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <div class="m-help">Digunakan untuk pengeluaran dan transfer.</div>
-                        @error('from_allocation_id') <div class="m-error">{{ $message }}</div> @enderror
-                    </div>
-                </div>
+            {{-- Tombol --}}
+            <div class="transaksi-form-footer">
 
-                <div class="col-md-6" id="group-dompet-tujuan">
-                    <div class="m-form-group">
-                        <label for="to_allocation_id" class="m-label">Dompet Tujuan <span class="m-required" id="required-tujuan">*</span></label>
-                        <select name="to_allocation_id" id="to_allocation_id" class="m-select">
-                            <option value="">-- Pilih Dompet Tujuan --</option>
-                            @foreach ($wallets as $wallet)
-                                <option value="{{ $wallet->id }}" {{ (string) old('to_allocation_id') === (string) $wallet->id ? 'selected' : '' }}>
-                                    {{ $wallet->category->nama ?? 'Dompet' }} — Saldo Rp{{ number_format($wallet->saldo, 0, ',', '.') }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <div class="m-help">Digunakan sebagai tujuan transfer.</div>
-                        @error('to_allocation_id') <div class="m-error">{{ $message }}</div> @enderror
-                    </div>
-                </div>
-            </div>
-
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="m-form-group">
-                        <label for="tanggal" class="m-label">Tanggal <span class="m-required">*</span></label>
-                        <input type="date" name="tanggal" id="tanggal" class="m-input" value="{{ old('tanggal', now()->toDateString()) }}" required>
-                        @error('tanggal') <div class="m-error">{{ $message }}</div> @enderror
-                    </div>
-                </div>
-
-                <div class="col-md-6">
-                    <div class="m-form-group">
-                        <label for="keterangan" class="m-label">Keterangan</label>
-                        <input type="text" name="keterangan" id="keterangan" class="m-input" maxlength="255" value="{{ old('keterangan') }}" placeholder="Contoh: Makan siang, gaji, pindah dana">
-                        <div class="m-help">Opsional, maksimal 255 karakter.</div>
-                        @error('keterangan') <div class="m-error">{{ $message }}</div> @enderror
-                    </div>
-                </div>
-            </div>
-
-            <div class="m-actions">
-                <a href="{{ route('transactions.index') }}" class="m-btn m-btn-secondary">
-                    <i class="fas fa-arrow-left"></i> Kembali
+                <a href="{{ route('transactions.index') }}"
+                   class="btn-kembali-transaksi">
+                    <i class="fas fa-arrow-left"></i>
+                    Kembali
                 </a>
-                <button type="submit" class="m-btn m-btn-primary">
-                    <i class="fas fa-save"></i> Simpan
+
+                <button type="submit" class="btn-simpan-transaksi">
+                    <i class="fas fa-save"></i>
+                    Simpan Transaksi
                 </button>
+
             </div>
+
         </form>
+
     </div>
+
 </div>
+
 @endsection
 
 @push('scripts')
 <script>
+    // Mengatur tampilan form berdasarkan jenis transaksi.
     function aturFormTransaksi() {
-        var jenisEl = document.getElementById('jenis');
-        var groupAsal = document.getElementById('group-dompet-asal');
-        var groupTujuan = document.getElementById('group-dompet-tujuan');
-        var asalEl = document.getElementById('from_allocation_id');
-        var tujuanEl = document.getElementById('to_allocation_id');
-        var reqAsal = document.getElementById('required-asal');
-        var reqTujuan = document.getElementById('required-tujuan');
+        const jenis = document.getElementById('jenis');
 
-        if (!jenisEl || !groupAsal || !groupTujuan || !asalEl || !tujuanEl || !reqAsal || !reqTujuan) {
-            return;
-        }
+        if (!jenis) return;
 
-        var jenis = jenisEl.value;
+        const fromGroup = document.getElementById('from-group');
+        const toGroup = document.getElementById('to-group');
 
-        if (jenis === 'pemasukan') {
-            groupAsal.classList.add('is-hidden');
-            groupTujuan.classList.add('is-hidden');
-            asalEl.required = false;
-            tujuanEl.required = false;
-            asalEl.value = '';
-            tujuanEl.value = '';
-            reqAsal.style.display = 'none';
-            reqTujuan.style.display = 'none';
-        } else if (jenis === 'pengeluaran') {
-            groupAsal.classList.remove('is-hidden');
-            groupTujuan.classList.add('is-hidden');
-            asalEl.required = true;
-            tujuanEl.required = false;
-            tujuanEl.value = '';
-            reqAsal.style.display = 'inline';
-            reqTujuan.style.display = 'none';
+        const fromSelect = document.getElementById('from_allocation_id');
+        const toSelect = document.getElementById('to_allocation_id');
+
+        const pemasukanInfo = document.getElementById('pemasukan-info');
+        const dompetWarning = document.getElementById('dompet-warning');
+
+        if (jenis.value === 'pemasukan') {
+
+            // Pemasukan langsung masuk ke Saldo Utama.
+            fromGroup.style.display = 'none';
+            toGroup.style.display = 'none';
+
+            pemasukanInfo.style.display = 'block';
+
+            fromSelect.required = false;
+            toSelect.required = false;
+
+            fromSelect.value = '';
+            toSelect.value = '';
+
+            if (dompetWarning) {
+                dompetWarning.style.display = 'none';
+            }
+
+        } else if (jenis.value === 'pengeluaran') {
+
+            // Pengeluaran menggunakan dompet asal.
+            fromGroup.style.display = 'block';
+            toGroup.style.display = 'none';
+
+            pemasukanInfo.style.display = 'none';
+
+            fromSelect.required = true;
+            toSelect.required = false;
+
+            toSelect.value = '';
+
+            if (dompetWarning) {
+                dompetWarning.style.display = 'block';
+            }
+
         } else {
-            groupAsal.classList.remove('is-hidden');
-            groupTujuan.classList.remove('is-hidden');
-            asalEl.required = true;
-            tujuanEl.required = true;
-            reqAsal.style.display = 'inline';
-            reqTujuan.style.display = 'inline';
+
+            // Transfer menggunakan dompet asal dan tujuan.
+            fromGroup.style.display = 'block';
+            toGroup.style.display = 'block';
+
+            pemasukanInfo.style.display = 'none';
+
+            fromSelect.required = true;
+            toSelect.required = true;
+
+            if (dompetWarning) {
+                dompetWarning.style.display = 'block';
+            }
         }
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-        var jenisEl = document.getElementById('jenis');
-        if (jenisEl) {
-            jenisEl.addEventListener('change', aturFormTransaksi);
+        const jenis = document.getElementById('jenis');
+
+        if (jenis) {
+            jenis.addEventListener('change', aturFormTransaksi);
+
+            // Jalankan saat halaman pertama kali dibuka.
+            aturFormTransaksi();
         }
-        aturFormTransaksi();
     });
 </script>
 @endpush

@@ -3,189 +3,288 @@
 namespace App\Http\Controllers;
 
 use App\Models\BudgetAllocation;
+use App\Models\MonthlyBudget;
 use App\Models\Transaction;
 use App\Models\User;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Http\RedirectResponse;
+use App\Services\MonthlyBudgetService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
-use Illuminate\View\View;
+use Illuminate\Validation\ValidationException;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class TransactionController extends Controller
 {
-    // Menampilkan riwayat transaksi pengguna.
-    public function index(): View
+    // Mengambil dompet dari anggaran bulan berjalan yang masih aktif.
+    private function getWallets()
     {
-        $transactions = Transaction::query()
+        $budget = MonthlyBudget::with('allocations.category')
             ->where('user_id', auth()->id())
-            ->with(['fromAllocation.category', 'toAllocation.category'])
-            ->orderByDesc('tanggal')
-            ->orderByDesc('id')
+            ->where('bulan', now()->month)
+            ->where('tahun', now()->year)
+            ->where('status', 'aktif')
+            ->first();
+
+        return $budget ? $budget->allocations : collect();
+    }
+
+    // Menampilkan daftar riwayat transactions.
+    public function index()
+    {
+        $transactions = Transaction::with([
+                'fromAllocation.category',
+                'toAllocation.category'
+            ])
+            ->where('user_id', auth()->id())
+            ->latest('tanggal')
+            ->latest('id')
             ->paginate(10);
 
         return view('transactions.index', compact('transactions'));
     }
 
-    // Menampilkan form tambah transaksi.
-    public function create(): View
+    // Menampilkan halaman tambah transactions.
+    public function create(MonthlyBudgetService $budgetService)
     {
-        $user = auth()->user()->fresh();
-        $saldoUtama = (float) $user->saldo_utama;
+        $budgetService->closeExpiredBudgets(auth()->id());
 
-        $wallets = BudgetAllocation::query()
-            ->whereHas('monthlyBudget', function ($query) use ($user) {
-                $query->where('user_id', $user->id)
-                    ->where('status', 'aktif');
-            })
-            ->with(['category', 'monthlyBudget'])
-            ->get()
-            ->sortBy(fn (BudgetAllocation $allocation) => $allocation->category->nama ?? '')
-            ->values();
+        $wallets = $this->getWallets();
+        $saldoUtama = auth()->user()->fresh()->saldo_utama;
 
-        return view('transactions.create', compact('saldoUtama', 'wallets'));
+        return view('transactions.create', compact(
+            'wallets',
+            'saldoUtama'
+        ));
     }
 
-    // Menyimpan transaksi baru dan memperbarui saldo terkait.
-    public function store(Request $request): RedirectResponse
+    // Mengunduh kwitansi transactions dalam bentuk PDF.
+    public function kwitansi($id)
     {
-        $userId = auth()->id();
+        $transaction = Transaction::with([
+                'fromAllocation.category',
+                'toAllocation.category'
+            ])
+            ->where('user_id', auth()->id())
+            ->findOrFail($id);
 
+        $pengguna = auth()->user();
+
+        $nomorKwitansi = 'MNE-' .
+            $transaction->tanggal->format('Ymd') . '-' .
+            str_pad($transaction->id, 6, '0', STR_PAD_LEFT);
+
+        $pdf = Pdf::loadView('transactions.pdf.kwitansi', compact(
+            'transaction',
+            'pengguna',
+            'nomorKwitansi'
+        ));
+
+        $pdf->setPaper('A4', 'portrait');
+
+        return $pdf->download(
+            'kwitansi-transactions-' . $transaction->id . '.pdf'
+        );
+    }
+
+    // Menyimpan transactions.
+    public function store(
+        Request $request,
+        MonthlyBudgetService $budgetService
+    ) {
         $validated = $request->validate([
-            'jenis' => ['required', Rule::in(['pemasukan', 'pengeluaran', 'transfer'])],
-            'from_allocation_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('budget_allocations', 'id'),
-                'required_if:jenis,pengeluaran,transfer',
-            ],
-            'to_allocation_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('budget_allocations', 'id'),
-                'required_if:jenis,transfer',
-                'different:from_allocation_id',
-            ],
-            'nominal' => ['required', 'numeric', 'min:1'],
-            'tanggal' => ['required', 'date'],
-            'keterangan' => ['nullable', 'string', 'max:255'],
+            'jenis' => 'required|in:pemasukan,pengeluaran,transfer',
+            'from_allocation_id' => 'nullable|integer',
+            'to_allocation_id' => 'nullable|integer',
+            'nominal' => 'required|numeric|min:1',
+            'tanggal' => 'required|date',
+            'keterangan' => 'nullable|string|max:255',
         ], [
-            'jenis.required' => 'Jenis transaksi wajib dipilih.',
-            'jenis.in' => 'Jenis transaksi tidak valid.',
-            'from_allocation_id.required_if' => 'Dompet asal wajib dipilih untuk transaksi ini.',
-            'from_allocation_id.exists' => 'Dompet asal tidak valid.',
-            'to_allocation_id.required_if' => 'Dompet tujuan wajib dipilih untuk transfer.',
-            'to_allocation_id.exists' => 'Dompet tujuan tidak valid.',
-            'to_allocation_id.different' => 'Dompet tujuan harus berbeda dari dompet asal.',
-            'nominal.required' => 'Nominal wajib diisi.',
+            'jenis.required' => 'Jenis transactions harus dipilih.',
+            'jenis.in' => 'Jenis transactions tidak valid.',
+            'nominal.required' => 'Nominal harus diisi.',
             'nominal.numeric' => 'Nominal harus berupa angka.',
             'nominal.min' => 'Nominal minimal Rp1.',
-            'tanggal.required' => 'Tanggal transaksi wajib diisi.',
-            'tanggal.date' => 'Format tanggal tidak valid.',
-            'keterangan.max' => 'Keterangan maksimal 255 karakter.',
+            'tanggal.required' => 'Tanggal transactions harus diisi.',
+            'tanggal.date' => 'Tanggal transactions tidak valid.',
         ]);
 
         $jenis = $validated['jenis'];
-        $nominal = round((float) $validated['nominal'], 2);
-        $fromId = $jenis === 'pemasukan' ? null : ($validated['from_allocation_id'] ?? null);
-        $toId = $jenis === 'transfer' ? ($validated['to_allocation_id'] ?? null) : null;
-        $keterangan = isset($validated['keterangan']) ? trim((string) $validated['keterangan']) : null;
-        $keterangan = $keterangan === '' ? null : $keterangan;
+        $userId = auth()->id();
 
-        try {
-            DB::transaction(function () use ($userId, $jenis, $nominal, $fromId, $toId, $validated, $keterangan): void {
-                $user = User::whereKey($userId)->lockForUpdate()->firstOrFail();
+        // Pemasukan tidak membutuhkan dompet.
+        if ($jenis === 'pemasukan') {
+            $validated['from_allocation_id'] = null;
+            $validated['to_allocation_id'] = null;
+        }
 
-                $fromAllocation = null;
-                $toAllocation = null;
-
-                // Kunci dompet dengan urutan ID tetap untuk mencegah deadlock.
-                $idsToLock = collect([$fromId, $toId])->filter()->unique()->sort()->values();
-                $lockedAllocations = $idsToLock->isEmpty()
-                    ? collect()
-                    : BudgetAllocation::query()
-                        ->whereIn('id', $idsToLock)
-                        ->lockForUpdate()
-                        ->get()
-                        ->keyBy('id');
-
-                if ($fromId) {
-                    $fromAllocation = $lockedAllocations->get($fromId);
-                    if (! $fromAllocation || $fromAllocation->monthlyBudget()->where('user_id', $userId)->doesntExist()) {
-                        throw new \RuntimeException('Dompet asal tidak ditemukan atau tidak valid.');
-                    }
-                }
-
-                if ($toId) {
-                    $toAllocation = $lockedAllocations->get($toId);
-                    if (! $toAllocation || $toAllocation->monthlyBudget()->where('user_id', $userId)->doesntExist()) {
-                        throw new \RuntimeException('Dompet tujuan tidak ditemukan atau tidak valid.');
-                    }
-                }
-
-                if ($jenis === 'pemasukan') {
-                    $user->saldo_utama = round((float) $user->saldo_utama + $nominal, 2);
-                    $user->save();
-                }
-
-                if ($jenis === 'pengeluaran') {
-                    $saldoDompet = round((float) $fromAllocation->saldo, 2);
-                    if ($nominal > $saldoDompet) {
-                        throw new \RuntimeException('Saldo dompet asal tidak mencukupi untuk pengeluaran ini.');
-                    }
-
-                    $fromAllocation->saldo = round($saldoDompet - $nominal, 2);
-                    $fromAllocation->save();
-                }
-
-                if ($jenis === 'transfer') {
-                    $saldoAsal = round((float) $fromAllocation->saldo, 2);
-                    if ($nominal > $saldoAsal) {
-                        throw new \RuntimeException('Saldo dompet asal tidak mencukupi untuk transfer ini.');
-                    }
-
-                    $fromAllocation->saldo = round($saldoAsal - $nominal, 2);
-                    $toAllocation->saldo = round((float) $toAllocation->saldo + $nominal, 2);
-
-                    $fromAllocation->save();
-                    $toAllocation->save();
-                }
-
-                Transaction::create([
-                    'user_id' => $userId,
-                    'from_allocation_id' => $fromId,
-                    'to_allocation_id' => $toId,
-                    'jenis' => $jenis,
-                    'nominal' => $nominal,
-                    'tanggal' => $validated['tanggal'],
-                    'keterangan' => $keterangan,
-                ]);
-            });
-        } catch (\RuntimeException $exception) {
-            return back()->withInput()->withErrors([
-                'nominal' => $exception->getMessage(),
+        // Pengeluaran membutuhkan dompet asal.
+        if (
+            $jenis === 'pengeluaran' &&
+            empty($validated['from_allocation_id'])
+        ) {
+            throw ValidationException::withMessages([
+                'from_allocation_id' => 'Pilih dompet sumber pengeluaran.',
             ]);
         }
 
-        return redirect()->route('transactions.index')
-            ->with('success', 'Transaksi berhasil disimpan.');
-    }
+        // Transfer membutuhkan dompet asal dan tujuan.
+        if ($jenis === 'transfer') {
+            if (
+                empty($validated['from_allocation_id']) ||
+                empty($validated['to_allocation_id'])
+            ) {
+                throw ValidationException::withMessages([
+                    'from_allocation_id' => 'Pilih dompet asal dan tujuan transfer.',
+                ]);
+            }
 
-    // Mengunduh kwitansi transaksi dalam format PDF.
-    public function kwitansi(int $id)
-    {
-        $transaksi = Transaction::query()
-            ->where('user_id', auth()->id())
-            ->with(['user', 'fromAllocation.category', 'toAllocation.category'])
-            ->findOrFail($id);
+            if (
+                (int) $validated['from_allocation_id'] ===
+                (int) $validated['to_allocation_id']
+            ) {
+                throw ValidationException::withMessages([
+                    'to_allocation_id' => 'Dompet asal dan tujuan harus berbeda.',
+                ]);
+            }
+        }
 
-        $nomorKwitansi = 'KWT-'.$transaksi->tanggal->format('Ymd').'-'.str_pad((string) $transaksi->id, 5, '0', STR_PAD_LEFT);
+        // Tutup anggaran lama sebelum memproses transactions baru.
+        $budgetService->closeExpiredBudgets($userId);
 
-        $pdf = Pdf::loadView('transactions.pdf.kwitansi', [
-            'transaksi' => $transaksi,
-            'nomorKwitansi' => $nomorKwitansi,
-        ])->setPaper('a4', 'portrait');
+        DB::transaction(function () use (
+            $validated,
+            $jenis,
+            $userId
+        ) {
+            $user = User::whereKey($userId)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        return $pdf->download($nomorKwitansi.'.pdf');
+            $from = null;
+            $to = null;
+
+            // Ambil dompet asal untuk pengeluaran dan transfer.
+            if (in_array($jenis, ['pengeluaran', 'transfer'])) {
+                $from = BudgetAllocation::whereKey(
+                        $validated['from_allocation_id']
+                    )
+                    ->whereHas('monthlyBudget', function ($query) use ($userId) {
+                        $query->where('user_id', $userId)
+                            ->where('bulan', now()->month)
+                            ->where('tahun', now()->year)
+                            ->where('status', 'aktif');
+                    })
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$from) {
+                    throw ValidationException::withMessages([
+                        'from_allocation_id' => 'Dompet asal tidak ditemukan atau anggarannya sudah selesai.',
+                    ]);
+                }
+            }
+
+            // Ambil dompet tujuan untuk transfer.
+            if ($jenis === 'transfer') {
+                $to = BudgetAllocation::whereKey(
+                        $validated['to_allocation_id']
+                    )
+                    ->whereHas('monthlyBudget', function ($query) use ($userId) {
+                        $query->where('user_id', $userId)
+                            ->where('bulan', now()->month)
+                            ->where('tahun', now()->year)
+                            ->where('status', 'aktif');
+                    })
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$to) {
+                    throw ValidationException::withMessages([
+                        'to_allocation_id' => 'Dompet tujuan tidak ditemukan atau anggarannya sudah selesai.',
+                    ]);
+                }
+            }
+
+            // Transfer hanya boleh dilakukan dalam anggaran yang sama.
+            if (
+                $jenis === 'transfer' &&
+                (int) $from->monthly_budget_id !==
+                (int) $to->monthly_budget_id
+            ) {
+                throw ValidationException::withMessages([
+                    'to_allocation_id' => 'Transfer hanya dapat dilakukan antar dompet dalam anggaran bulan yang sama.',
+                ]);
+            }
+
+            $nominal = round((float) $validated['nominal'], 2);
+
+            // Pemasukan menambah Saldo Utama.
+            if ($jenis === 'pemasukan') {
+                $user->saldo_utama = round(
+                    (float) $user->saldo_utama + $nominal,
+                    2
+                );
+
+                $user->save();
+            }
+
+            // Pengeluaran mengurangi saldo dompet asal.
+            if ($jenis === 'pengeluaran') {
+                if ((float) $from->saldo < $nominal) {
+                    throw ValidationException::withMessages([
+                        'nominal' => 'Saldo dompet tidak mencukupi.',
+                    ]);
+                }
+
+                $from->saldo = round(
+                    (float) $from->saldo - $nominal,
+                    2
+                );
+
+                $from->save();
+            }
+
+            // Transfer memindahkan saldo antar dompet.
+            if ($jenis === 'transfer') {
+                if ((float) $from->saldo < $nominal) {
+                    throw ValidationException::withMessages([
+                        'nominal' => 'Saldo dompet asal tidak mencukupi.',
+                    ]);
+                }
+
+                $from->saldo = round(
+                    (float) $from->saldo - $nominal,
+                    2
+                );
+
+                $to->saldo = round(
+                    (float) $to->saldo + $nominal,
+                    2
+                );
+
+                $from->save();
+                $to->save();
+            }
+
+            // Simpan riwayat transactions.
+            Transaction::create([
+                'user_id' => $userId,
+                'from_allocation_id' => $from?->id,
+                'to_allocation_id' => $to?->id,
+                'jenis' => $jenis,
+                'nominal' => $nominal,
+                'tanggal' => $validated['tanggal'],
+                'keterangan' => $validated['keterangan'] ?? null,
+            ]);
+        });
+
+        $pesan = $jenis === 'pemasukan'
+            ? 'Pemasukan berhasil ditambahkan ke Saldo Utama.'
+            : ($jenis === 'pengeluaran'
+                ? 'Pengeluaran berhasil disimpan dan saldo dompet telah diperbarui.'
+                : 'Transfer antar dompet berhasil dilakukan.');
+
+        return redirect()
+            ->route('transactions.index')
+            ->with('success', $pesan);
     }
 }

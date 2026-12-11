@@ -1,220 +1,262 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
-@section('title', 'Riwayat Transaksi')
-@section('page-title', 'Riwayat Transaksi')
+@section('title', 'Transaksi')
+@section('page-title', 'Daftar Transaksi')
 
 @section('content')
+
 <style>
-    .m-card {
+    .transaksi-panel {
         background: #fff;
         border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-    }
-    .m-card-header {
-        padding: 18px 20px;
-        border-bottom: 1px solid #e2e8f0;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        flex-wrap: wrap;
-    }
-    .m-card-title {
-        margin: 0;
-        font-size: 16px;
-        font-weight: 700;
-        color: #263445;
-    }
-    .m-card-body { padding: 20px; }
-    .m-btn-primary {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        background: #2563eb;
-        color: #fff !important;
-        border: none;
-        border-radius: 8px;
-        padding: 0 18px;
-        height: 40px;
-        font-size: 13px;
-        font-weight: 600;
-        text-decoration: none !important;
-        transition: background 0.2s;
-        white-space: nowrap;
-    }
-    .m-btn-primary:hover { background: #1d4ed8; color: #fff; }
-    .m-btn-outline {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: #fff;
-        color: #2563eb !important;
-        border: 1px solid #bfdbfe;
-        border-radius: 8px;
-        padding: 0 14px;
-        height: 34px;
-        font-size: 12px;
-        font-weight: 600;
-        text-decoration: none !important;
-        transition: all 0.2s;
-        white-space: nowrap;
-    }
-    .m-btn-outline:hover { background: #eff6ff; border-color: #2563eb; }
-    .m-alert {
         border-radius: 10px;
-        padding: 12px 16px;
-        font-size: 13px;
-        margin-bottom: 18px;
-        border: 1px solid transparent;
+        box-shadow: 0 3px 12px rgba(15, 23, 42, .04);
+        overflow: hidden;
     }
-    .m-alert-success { background: #ecfdf5; color: #166534; border-color: #bbf7d0; }
-    .m-alert-danger { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
-    .m-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
-    .m-table th {
-        background: #eff6ff;
-        color: #1e3a5f;
+
+    .transaksi-panel .card-header {
+        padding: 16px 20px;
+        background: #fff;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .transaksi-panel .card-title {
+        color: #142b4a;
         font-weight: 700;
+    }
+
+    .btn-tambah-transaksi {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 38px;
+        margin-left: auto;
+        padding: 9px 16px;
+        color: #fff !important;
+        background: #2563eb;
+        border: 1px solid #2563eb;
+        border-radius: 7px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none !important;
+        transition: .2s ease;
+        cursor: pointer;
+    }
+
+    .btn-tambah-transaksi:hover,
+    .btn-tambah-transaksi:focus {
+        color: #fff !important;
+        background: #1d4ed8;
+        border-color: #1d4ed8;
+        outline: none;
+    }
+
+    /* Tombol unduh kwitansi */
+    .btn-kwitansi-transaksi {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 34px;
+        padding: 6px 10px;
+        color: #dc2626 !important;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        border-radius: 7px;
         font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-        padding: 12px 14px;
+        font-weight: 600;
+        text-decoration: none !important;
+        white-space: nowrap;
+        transition: .2s ease;
+    }
+
+    .btn-kwitansi-transaksi:hover,
+    .btn-kwitansi-transaksi:focus {
+        color: #fff !important;
+        background: #dc2626;
+        border-color: #dc2626;
+        text-decoration: none !important;
+        outline: none;
+    }
+
+    .transaksi-table {
+        margin-bottom: 0;
+        font-size: 13px;
+    }
+
+    .transaksi-table thead th {
+        padding: 13px;
+        color: #142b4a;
+        background: #eff6ff;
         border-bottom: 1px solid #dbeafe;
         white-space: nowrap;
     }
-    .m-table td {
-        padding: 12px 14px;
-        border-bottom: 1px solid #eef2f7;
-        color: #334155;
+
+    .transaksi-table tbody td {
+        padding: 13px;
         vertical-align: middle;
+    }
+
+    .nominal-transaksi {
+        font-weight: 700;
         white-space: nowrap;
     }
-    .m-table tbody tr:hover { background: #f8fafc; }
-    .m-badge {
-        display: inline-block;
-        padding: 4px 10px;
-        border-radius: 999px;
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.2px;
-    }
-    .m-badge-success { background: #dcfce7; color: #166534; }
-    .m-badge-danger { background: #fee2e2; color: #991b1b; }
-    .m-badge-info { background: #dbeafe; color: #1d4ed8; }
-    .m-money-plus { color: #16a34a; font-weight: 700; }
-    .m-money-minus { color: #dc2626; font-weight: 700; }
-    .m-money-transfer { color: #2563eb; font-weight: 700; }
-    .m-empty {
+
+    .empty-transaksi {
+        padding: 40px 15px !important;
+        color: #94a3b8;
         text-align: center;
-        padding: 40px 20px;
-        color: #64748b;
-        font-size: 14px;
     }
-    .m-empty i { font-size: 38px; color: #cbd5e1; display: block; margin-bottom: 12px; }
-    .m-pagination { margin-top: 18px; display: flex; justify-content: flex-end; }
-    .m-pagination .pagination { margin: 0; flex-wrap: wrap; }
-    .m-note { color: #64748b; font-size: 12px; margin-top: 4px; }
-    @media (max-width: 767px) {
-        .m-card-header { flex-direction: column; align-items: flex-start; }
-        .m-card-body { padding: 14px; }
+
+    .transaksi-footer {
+        padding: 15px 20px;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    @media (max-width: 576px) {
+        .transaksi-panel .card-header {
+            gap: 10px;
+        }
+
+        .btn-tambah-transaksi {
+            width: auto;
+            margin-left: auto;
+        }
     }
 </style>
 
-@if (session('success'))
-    <div class="m-alert m-alert-success">
-        <i class="fas fa-check-circle mr-1"></i> {{ session('success') }}
-    </div>
-@endif
+<div class="container-fluid px-0">
 
-@if (session('error'))
-    <div class="m-alert m-alert-danger">
-        <i class="fas fa-exclamation-circle mr-1"></i> {{ session('error') }}
-    </div>
-@endif
-
-<div class="m-card">
-    <div class="m-card-header">
-        <div>
-            <h2 class="m-card-title">Riwayat Transaksi</h2>
-            <div class="m-note">Pantau pemasukan, pengeluaran, dan transfer antar dompet Anda.</div>
+    @if(session('success'))
+        <div class="alert alert-success">
+            <i class="fas fa-check-circle mr-1"></i>
+            {{ session('success') }}
         </div>
-        <a href="{{ route('transactions.create') }}" class="m-btn-primary">
-            <i class="fas fa-plus"></i> Tambah Transaksi
-        </a>
-    </div>
+    @endif
 
-    <div class="m-card-body">
+    @if(session('error'))
+        <div class="alert alert-danger">
+            <i class="fas fa-exclamation-circle mr-1"></i>
+            {{ session('error') }}
+        </div>
+    @endif
+
+    <div class="transaksi-panel">
+
+        <div class="card-header d-flex align-items-center">
+            <h3 class="card-title mb-0">
+                <i class="fas fa-history mr-2 text-primary"></i>
+                Riwayat Transaksi
+            </h3>
+
+            <a href="{{ route('transactions.create') }}"
+               class="btn-tambah-transaksi">
+                <i class="fas fa-plus"></i>
+                <span>Tambah Transaksi</span>
+            </a>
+        </div>
+
         <div class="table-responsive">
-            <table class="m-table">
+            <table class="table table-hover transaksi-table">
+
                 <thead>
                     <tr>
-                        <th style="width: 60px;">No</th>
+                        <th>No.</th>
                         <th>Tanggal</th>
-                        <th>Jenis</th>
+                        <th>Jenis Transaksi</th>
                         <th>Dompet</th>
                         <th class="text-right">Nominal</th>
-                        <th class="text-center" style="width: 150px;">Kwitansi</th>
+                        <th class="text-center">Kwitansi</th>
                     </tr>
                 </thead>
+
                 <tbody>
-                    @forelse ($transactions as $transaksi)
+                    @forelse($transactions as $index => $transaction)
                         <tr>
-                            <td>{{ $transactions->firstItem() + $loop->index }}</td>
-                            <td>{{ $transaksi->tanggal->format('d/m/Y') }}</td>
                             <td>
-                                @if ($transaksi->jenis === 'pemasukan')
-                                    <span class="m-badge m-badge-success">Pemasukan</span>
-                                @elseif ($transaksi->jenis === 'pengeluaran')
-                                    <span class="m-badge m-badge-danger">Pengeluaran</span>
-                                @else
-                                    <span class="m-badge m-badge-info">Transfer</span>
-                                @endif
+                                {{ $transactions->firstItem() + $index }}
                             </td>
+
                             <td>
-                                @if ($transaksi->jenis === 'pemasukan')
-                                    Saldo Utama
-                                @elseif ($transaksi->jenis === 'pengeluaran')
-                                    {{ $transaksi->fromAllocation?->category?->nama ?? '-' }}
+                                {{ \Carbon\Carbon::parse($transaction->tanggal)->format('d/m/Y') }}
+                            </td>
+
+                            <td>
+                                @if($transaction->jenis == 'pemasukan')
+                                    <span class="badge badge-success">Pemasukan</span>
+                                @elseif($transaction->jenis == 'pengeluaran')
+                                    <span class="badge badge-danger">Pengeluaran</span>
                                 @else
-                                    {{ $transaksi->fromAllocation?->category?->nama ?? '-' }}
-                                    <span class="text-muted mx-1">&rarr;</span>
-                                    {{ $transaksi->toAllocation?->category?->nama ?? '-' }}
+                                    <span class="badge badge-info">Transfer</span>
                                 @endif
                             </td>
-                            <td class="text-right">
-                                @if ($transaksi->jenis === 'pemasukan')
-                                    <span class="m-money-plus">+Rp{{ number_format($transaksi->nominal, 0, ',', '.') }}</span>
-                                @elseif ($transaksi->jenis === 'pengeluaran')
-                                    <span class="m-money-minus">-Rp{{ number_format($transaksi->nominal, 0, ',', '.') }}</span>
+
+                            <td>
+                                @if($transaction->jenis == 'pemasukan')
+                                    <span class="text-muted">
+                                        <i class="fas fa-wallet mr-1"></i>
+                                        Saldo Utama
+                                    </span>
+                                @elseif($transaction->jenis == 'pengeluaran')
+                                    {{ $transaction->fromAllocation->category->nama ?? '-' }}
                                 @else
-                                    <span class="m-money-transfer">Rp{{ number_format($transaksi->nominal, 0, ',', '.') }}</span>
+                                    {{ $transaction->fromAllocation->category->nama ?? '-' }}
+                                    <i class="fas fa-arrow-right mx-1 text-muted"></i>
+                                    {{ $transaction->toAllocation->category->nama ?? '-' }}
                                 @endif
                             </td>
+
+                            <td class="text-right nominal-transaksi
+                                {{ $transaction->jenis == 'pemasukan' ? 'text-success' : ($transaction->jenis == 'pengeluaran' ? 'text-danger' : 'text-primary') }}">
+
+                                @if($transaction->jenis == 'pemasukan')
+                                    +
+                                @elseif($transaction->jenis == 'pengeluaran')
+                                    -
+                                @endif
+
+                                Rp{{ number_format($transaction->nominal, 0, ',', '.') }}
+                            </td>
+
                             <td class="text-center">
-                                <a href="{{ route('transaksi.kwitansi', $transaksi->id) }}" class="m-btn-outline">
-                                    <i class="fas fa-file-pdf"></i> Unduh PDF
+                                <a href="{{ route('transaksi.kwitansi', $transaction->id) }}"
+                                   class="btn-kwitansi-transaksi"
+                                   title="Unduh kwitansi PDF">
+                                    <i class="fas fa-file-pdf"></i>
+                                    <span>Unduh PDF</span>
                                 </a>
                             </td>
                         </tr>
+
                     @empty
                         <tr>
-                            <td colspan="6">
-                                <div class="m-empty">
-                                    <i class="fas fa-receipt"></i>
+                            <td colspan="6" class="empty-transaksi">
+                                <i class="fas fa-receipt fa-3x mb-3"></i>
+
+                                <p class="mb-0 font-weight-bold">
                                     Belum ada transaksi.
-                                </div>
+                                </p>
+
+                                <small>
+                                    Silakan tambahkan transaksi pertama kamu.
+                                </small>
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
+
             </table>
         </div>
 
-        @if ($transactions->hasPages())
-            <div class="m-pagination">
+        @if($transactions->hasPages())
+            <div class="transaksi-footer">
                 {{ $transactions->links() }}
             </div>
         @endif
+
     </div>
+
 </div>
+
 @endsection

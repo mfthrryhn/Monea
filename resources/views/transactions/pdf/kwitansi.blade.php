@@ -1,211 +1,261 @@
-﻿<!DOCTYPE html>
+
+<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Kwitansi Transaksi - {{ $nomorKwitansi }}</title>
+    <title>Kwitansi Transaksi</title>
+
     <style>
-        @page { margin: 28px 32px; }
+        @page {
+            margin: 35px;
+        }
+
         body {
             font-family: DejaVu Sans, sans-serif;
-            font-size: 12px;
             color: #263445;
-            line-height: 1.5;
-            margin: 0;
+            font-size: 12px;
+            line-height: 1.6;
         }
+
         .header {
+            text-align: center;
+            padding-bottom: 18px;
             border-bottom: 2px solid #2563eb;
-            padding-bottom: 14px;
-            margin-bottom: 18px;
         }
-        .brand {
-            font-size: 24px;
-            font-weight: bold;
-            color: #142b4a;
-            letter-spacing: 1px;
-            margin: 0;
-        }
-        .tagline {
-            font-size: 10px;
-            color: #64748b;
-            margin-top: 2px;
-        }
-        .doc-title {
-            margin-top: 10px;
-            font-size: 14px;
-            font-weight: bold;
+
+        .logo {
             color: #2563eb;
-            letter-spacing: 0.5px;
+            font-size: 25px;
+            font-weight: bold;
+            letter-spacing: 2px;
         }
-        .kwitansi-box {
-            display: inline-block;
-            margin-top: 8px;
-            padding: 8px 12px;
-            border: 1px solid #bfdbfe;
-            background: #eff6ff;
-            border-radius: 6px;
-            font-size: 11px;
-            color: #1e3a5f;
-        }
-        .section { margin-bottom: 16px; }
-        .section-title {
-            font-size: 11px;
+
+        .judul {
+            margin-top: 5px;
+            font-size: 17px;
             font-weight: bold;
             color: #142b4a;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-            margin-bottom: 8px;
-            padding-bottom: 4px;
+        }
+
+        .subjudul {
+            color: #64748b;
+            font-size: 10px;
+        }
+
+        .nomor {
+            margin-top: 20px;
+            padding: 12px;
+            background: #eff6ff;
+            border: 1px solid #dbeafe;
+            border-radius: 5px;
+        }
+
+        .nomor strong {
+            color: #1d4ed8;
+        }
+
+        .bagian {
+            margin-top: 22px;
+        }
+
+        .bagian h3 {
+            margin-bottom: 10px;
+            padding-bottom: 7px;
+            color: #142b4a;
+            font-size: 13px;
             border-bottom: 1px solid #e2e8f0;
         }
-        .info-table { width: 100%; border-collapse: collapse; }
-        .info-table td { padding: 5px 0; vertical-align: top; }
-        .info-label { width: 180px; color: #64748b; }
-        .info-sep { width: 14px; color: #64748b; }
-        .info-value { color: #263445; font-weight: normal; }
-        .badge {
-            display: inline-block;
-            padding: 3px 10px;
-            border-radius: 12px;
-            font-size: 10px;
-            font-weight: bold;
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
         }
-        .badge-success { background: #dcfce7; color: #166534; }
-        .badge-danger { background: #fee2e2; color: #991b1b; }
-        .badge-info { background: #dbeafe; color: #1d4ed8; }
-        .total-box {
-            margin-top: 16px;
-            border: 1px solid #bfdbfe;
-            background: #eff6ff;
-            border-radius: 8px;
-            padding: 14px 16px;
+
+        .detail td {
+            padding: 8px 5px;
+            vertical-align: top;
         }
-        .total-label {
-            font-size: 10px;
+
+        .detail td:first-child {
+            width: 35%;
             color: #64748b;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 4px;
         }
-        .total-value {
-            font-size: 20px;
+
+        .detail td:last-child {
             font-weight: bold;
-            color: #142b4a;
         }
-        .note-box {
-            margin-top: 18px;
-            padding: 10px 12px;
-            border: 1px dashed #cbd5e1;
-            border-radius: 6px;
-            background: #f8fafc;
-            color: #475569;
-            font-size: 10px;
-        }
-        .footer {
-            margin-top: 30px;
-            padding-top: 10px;
-            border-top: 1px solid #e2e8f0;
+
+        .total {
+            margin-top: 20px;
+            padding: 17px;
             text-align: center;
-            font-size: 10px;
-            color: #64748b;
+            background: #eff6ff;
+            border: 1px solid #dbeafe;
+            border-radius: 6px;
         }
-        .muted { color: #64748b; }
+
+        .total-label {
+            color: #64748b;
+            font-size: 11px;
+        }
+
+        .total-nominal {
+            margin-top: 4px;
+            color: #1d4ed8;
+            font-size: 23px;
+            font-weight: bold;
+        }
+
+        .keterangan {
+            margin-top: 20px;
+            padding: 12px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 5px;
+        }
+
+        .footer {
+            margin-top: 45px;
+            text-align: center;
+            color: #64748b;
+            font-size: 10px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .pemasukan {
+            color: #15803d;
+            background: #dcfce7;
+        }
+
+        .pengeluaran {
+            color: #b91c1c;
+            background: #fee2e2;
+        }
+
+        .transfer {
+            color: #1d4ed8;
+            background: #dbeafe;
+        }
     </style>
 </head>
+
 <body>
+
     <div class="header">
-        <div class="brand">MONEA</div>
-        <div class="tagline">Smart Money, Better Future</div>
-        <div class="doc-title">KWITANSI TRANSAKSI</div>
-        <div class="kwitansi-box">
-            <strong>Nomor Kwitansi:</strong> {{ $nomorKwitansi }}
-        </div>
+        <div class="logo">MONEA</div>
+        <div class="judul">KWITANSI TRANSAKSI</div>
+        <div class="subjudul">Bukti Pencatatan Transaksi Keuangan</div>
     </div>
 
-    <div class="section">
-        <div class="section-title">Informasi Pengguna</div>
-        <table class="info-table">
+    <div class="nomor">
+        <table>
             <tr>
-                <td class="info-label">Nama</td>
-                <td class="info-sep">:</td>
-                <td class="info-value">{{ $transaksi->user->name ?? '-' }}</td>
+                <td>Nomor Kwitansi</td>
+                <td align="right">
+                    <strong>{{ $nomorKwitansi }}</strong>
+                </td>
             </tr>
+        </table>
+    </div>
+
+    <div class="bagian">
+        <h3>Informasi Transaksi</h3>
+
+        <table class="detail">
             <tr>
-                <td class="info-label">Email</td>
-                <td class="info-sep">:</td>
-                <td class="info-value">{{ $transaksi->user->email ?? '-' }}</td>
+                <td>Nama Pengguna</td>
+                <td>{{ $pengguna->name }}</td>
             </tr>
+
             <tr>
-                <td class="info-label">Tanggal Transaksi</td>
-                <td class="info-sep">:</td>
-                <td class="info-value">{{ $transaksi->tanggal->locale('id')->translatedFormat('d F Y') }}</td>
+                <td>Email</td>
+                <td>{{ $pengguna->email }}</td>
             </tr>
+
             <tr>
-                <td class="info-label">Jenis Transaksi</td>
-                <td class="info-sep">:</td>
-                <td class="info-value">
-                    @if ($transaksi->jenis === 'pemasukan')
-                        <span class="badge badge-success">Pemasukan</span>
-                    @elseif ($transaksi->jenis === 'pengeluaran')
-                        <span class="badge badge-danger">Pengeluaran</span>
+                <td>Tanggal Transaksi</td>
+                <td>{{ \Carbon\Carbon::parse($transaction->tanggal)->format('d F Y') }}</td>
+            </tr>
+
+            <tr>
+                <td>Jenis Transaksi</td>
+                <td>
+                    @if($transaction->jenis == 'pemasukan')
+                        <span class="status pemasukan">PEMASUKAN</span>
+                    @elseif($transaction->jenis == 'pengeluaran')
+                        <span class="status pengeluaran">PENGELUARAN</span>
                     @else
-                        <span class="badge badge-info">Transfer</span>
+                        <span class="status transfer">TRANSFER</span>
                     @endif
                 </td>
             </tr>
         </table>
     </div>
 
-    <div class="section">
-        <div class="section-title">Rincian Transaksi</div>
-        <table class="info-table">
-            @if ($transaksi->jenis === 'pemasukan')
+    <div class="bagian">
+        <h3>Rincian Transaksi</h3>
+
+        <table class="detail">
+            @if($transaction->jenis == 'pemasukan')
                 <tr>
-                    <td class="info-label">Dana Masuk Ke</td>
-                    <td class="info-sep">:</td>
-                    <td class="info-value">Saldo Utama</td>
+                    <td>Dana Masuk Ke</td>
+                    <td>Saldo Utama</td>
                 </tr>
-            @elseif ($transaksi->jenis === 'pengeluaran')
+            @elseif($transaction->jenis == 'pengeluaran')
                 <tr>
-                    <td class="info-label">Dompet Sumber</td>
-                    <td class="info-sep">:</td>
-                    <td class="info-value">{{ $transaksi->fromAllocation?->category?->nama ?? '-' }}</td>
+                    <td>Dompet Sumber</td>
+                    <td>
+                        {{ $transaction->fromAllocation->category->nama ?? '-' }}
+                    </td>
                 </tr>
             @else
                 <tr>
-                    <td class="info-label">Dompet Asal</td>
-                    <td class="info-sep">:</td>
-                    <td class="info-value">{{ $transaksi->fromAllocation?->category?->nama ?? '-' }}</td>
+                    <td>Dompet Asal</td>
+                    <td>
+                        {{ $transaction->fromAllocation->category->nama ?? '-' }}
+                    </td>
                 </tr>
+
                 <tr>
-                    <td class="info-label">Dompet Tujuan</td>
-                    <td class="info-sep">:</td>
-                    <td class="info-value">{{ $transaksi->toAllocation?->category?->nama ?? '-' }}</td>
+                    <td>Dompet Tujuan</td>
+                    <td>
+                        {{ $transaction->toAllocation->category->nama ?? '-' }}
+                    </td>
                 </tr>
             @endif
+
             <tr>
-                <td class="info-label">Keterangan</td>
-                <td class="info-sep">:</td>
-                <td class="info-value">{{ $transaksi->keterangan ?: '-' }}</td>
-            </tr>
-            <tr>
-                <td class="info-label">Tanggal Cetak</td>
-                <td class="info-sep">:</td>
-                <td class="info-value">{{ now()->locale('id')->translatedFormat('d F Y, H:i') }} WIB</td>
+                <td>Keterangan</td>
+                <td>{{ $transaction->keterangan ?: '-' }}</td>
             </tr>
         </table>
     </div>
 
-    <div class="total-box">
-        <div class="total-label">Total Nominal Transaksi</div>
-        <div class="total-value">Rp{{ number_format($transaksi->nominal, 0, ',', '.') }}</div>
+    <div class="total">
+        <div class="total-label">TOTAL NOMINAL TRANSAKSI</div>
+        <div class="total-nominal">
+            Rp{{ number_format($transaction->nominal, 0, ',', '.') }}
+        </div>
     </div>
 
-    <div class="note-box">
-        <strong>Catatan:</strong> Kwitansi ini dihasilkan secara otomatis oleh sistem MONEA sebagai bukti pencatatan transaksi keuangan pribadi.
+    <div class="keterangan">
+        <strong>Catatan:</strong><br>
+        Kwitansi ini merupakan bukti pencatatan transaksi yang
+        diterbitkan oleh aplikasi MONEA.
     </div>
 
     <div class="footer">
-        Dokumen ini dicetak otomatis oleh sistem MONEA. Tidak memerlukan tanda tangan atau stempel.
+        <strong>MONEA - Smart Money, Better Future</strong><br>
+        Kwitansi dibuat secara otomatis oleh sistem.<br>
+        Tidak memerlukan tanda tangan atau stempel.
     </div>
+
 </body>
 </html>
